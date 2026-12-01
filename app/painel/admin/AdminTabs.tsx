@@ -10,6 +10,7 @@ const ABAS = [
   { href: "/painel/admin/posts", label: "Postagens" },
   { href: "/painel/admin/notificacoes", label: "Notificações" },
   { href: "/painel/admin/agenda", label: "Agenda" },
+  { href: "/painel/admin/acessos", label: "Acessos" },
   { href: "/painel/admin/ferramentas", label: "Módulos e ferramentas" },
 ];
 

@@ -35,6 +35,18 @@ export async function entrar(_antes: Estado, form: FormData): Promise<Estado> {
   } catch {
     return { email, erro: "Não foi possível verificar o acesso agora. Tente de novo em instantes." };
   }
+  // Quem é admin sempre pode entrar: se ainda não está na lista (ou está inativo), já fica como mentorado ativo.
+  if (ativo === null || ativo === false) {
+    try {
+      const { data: adm } = await admin.from("admins").select("email").eq("email", email).maybeSingle();
+      if (adm) {
+        const { error } = await admin.from("mentorados").upsert({ email, ativo: true, observacao: "Admin" }, { onConflict: "email" });
+        if (!error) ativo = true;
+      }
+    } catch {
+      // segue com a regra normal
+    }
+  }
   if (ativo === null) {
     return { email, erro: "Não encontramos esse e-mail entre os mentorados. Use o e-mail que você usou na compra." };
   }

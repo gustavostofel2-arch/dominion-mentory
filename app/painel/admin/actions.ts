@@ -11,6 +11,7 @@ import { conteudoVazio, limparDoc, textoPuro } from "@/lib/doc";
 import { urlSegura } from "@/lib/blocos";
 import { notificarTodos } from "@/lib/notificar";
 import { lerQuando, processarAgenda, sincronizarAvisoDoPost } from "@/lib/agenda";
+import { extrairEmails } from "@/lib/lastlink";
 import { emitir, type EventoTR } from "@/lib/tempo-real";
 
 const FERRAMENTAS = "/painel/admin/ferramentas";
@@ -832,4 +833,55 @@ export async function atualizarSite() {
   for (const t of ["catalogo", "avisos", "posts", "notificacoes", "paginas", "admins"]) revalidateTag(t);
   revalidatePath("/painel", "layout");
   voltar("/painel/admin", "ok", "Site atualizado: tudo foi lido de novo do banco.");
+}
+
+// ---------------- Acessos (importar lista de mentorados ativos) ----------------
+
+const ACESSOS = "/painel/admin/acessos";
+
+/**
+ * Importa uma lista de e-mails (colada de planilha ou CSV da Last Link): todos viram ATIVOS.
+ * Com "só estes ficam ativos", quem está ativo e NÃO está na lista é desativado (admins nunca são desativados).
+ */
+export async function importarMentorados(form: FormData) {
+  await exigirAdmin();
+  const emails = extrairEmails(String(form.get("lista") ?? "").slice(0, 2_000_000));
+  if (!emails.length) voltar(ACESSOS, "erro", "Não achei nenhum e-mail no texto colado.");
+  if (emails.length > 20000) voltar(ACESSOS, "erro", "Lista grande demais (máximo 20.000 e-mails por vez).");
+  const soEstes = marcado(form, "so_estes");
+  let novos = 0;
+  let reativados = 0;
+  let desativados = 0;
+  try {
+    const db = supabaseAdmin();
+    const { data: atuais, error } = await db.from("mentorados").select("email,ativo").limit(50000);
+    if (error) throw error;
+    const mapa = new Map(((atuais ?? []) as { email: string; ativo: boolean }[]).map((m) => [m.email, m.ativo]));
+    const inserir = emails.filter((e) => !mapa.has(e));
+    const reativar = emails.filter((e) => mapa.get(e) === false);
+    novos = inserir.length;
+    reativados = reativar.length;
+    for (let i = 0; i < inserir.length; i += 500) {
+      const { error: e1 } = await db.from("mentorados").insert(inserir.slice(i, i + 500).map((email) => ({ email, ativo: true, observacao: "Importado" })));
+      if (e1) throw e1;
+    }
+    for (let i = 0; i < reativar.length; i += 200) {
+      const { error: e2 } = await db.from("mentorados").update({ ativo: true }).in("email", reativar.slice(i, i + 200));
+      if (e2) throw e2;
+    }
+    if (soEstes) {
+      const { data: adms } = await db.from("admins").select("email");
+      const protegidos = new Set(((adms ?? []) as { email: string }[]).map((a) => a.email));
+      const lista = new Set(emails);
+      const sobra = [...mapa.entries()].filter(([e, ativo]) => ativo && !lista.has(e) && !protegidos.has(e)).map(([e]) => e);
+      desativados = sobra.length;
+      for (let i = 0; i < sobra.length; i += 200) {
+        const { error: e3 } = await db.from("mentorados").update({ ativo: false }).in("email", sobra.slice(i, i + 200));
+        if (e3) throw e3;
+      }
+    }
+  } catch (e) {
+    falhou(ACESSOS, e);
+  }
+  voltar(ACESSOS, "ok", `Importado: ${emails.length} e-mail(s) na lista, ${novos} novo(s), ${reativados} reativado(s)${soEstes ? `, ${desativados} desativado(s)` : ""}.`);
 }
