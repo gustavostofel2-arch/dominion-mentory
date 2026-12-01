@@ -11,15 +11,20 @@ export function extrairEmails(texto: string): string[] {
 
 export type Acao = "ativar" | "desativar" | "ignorar";
 
-const SINAIS_DESATIVAR = ["cancel", "refund", "reembols", "chargeback", "estorn", "expire", "expir", "ended", "inativ", "overdue", "atras", "inadimpl", "blocked", "bloque", "revoked", "revog", "remov", "fim_"];
-const SINAIS_ATIVAR = ["confirm", "approved", "aprov", "paid", "pago", "access_started", "acesso_iniciado", "active", "ativ", "renew", "renov", "recurrent_payment", "started", "complet", "liberad", "liberacao"];
+// eventos que NÃO mudam o acesso (ainda pendentes, só informativos ou ambíguos)
+const SINAIS_IGNORAR = ["solicitad", "requested", "pendente", "pending", "periodo_de_reembolso", "refund_period", "liberacao_e_remocao", "fatura", "invoice", "abandon"];
+const SINAIS_DESATIVAR = ["cancel", "refund", "reembols", "chargeback", "estorn", "expire", "expir", "ended", "inativ", "overdue", "atras", "inadimpl", "blocked", "bloque", "revoked", "revog", "remov", "remocao", "fim", "end_"];
+const SINAIS_ATIVAR = ["confirm", "approved", "aprov", "paid", "pago", "access_started", "acesso_iniciado", "active", "ativ", "renew", "renov", "recurrent_payment", "started", "complet", "inicio", "liberad", "liberacao"];
 
 /** Decide o que fazer a partir do nome do evento. Nomes que não reconhecemos são ignorados (e ficam registrados). */
 export function classificarEvento(evento: string): Acao {
-  const e = evento.toLowerCase();
+  // sem acento, minúsculo, palavras ligadas por "_": "Fim liberação de acesso" vira "fim_liberacao_de_acesso"
+  const e = evento.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
   if (!e) return "ignorar";
-  if (SINAIS_DESATIVAR.some((s) => e.includes(s))) return "desativar";
-  if (SINAIS_ATIVAR.some((s) => e.includes(s))) return "ativar";
+  if (SINAIS_IGNORAR.some((x) => e.includes(x))) return "ignorar";
+  // desligar vem primeiro: "fim da liberação" tem a palavra "liberação", mas é o contrário de ativar
+  if (SINAIS_DESATIVAR.some((x) => e.includes(x))) return "desativar";
+  if (SINAIS_ATIVAR.some((x) => e.includes(x))) return "ativar";
   return "ignorar";
 }
 
