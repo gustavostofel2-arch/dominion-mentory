@@ -623,3 +623,8 @@ a.notif-item:hover{background:var(--surface-2)}
 @media (max-width:1000px){.grid.sec-c4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.sec-c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.grid.sec-c2,.grid.sec-c3,.grid.sec-c4{grid-template-columns:minmax(0,1fr)}}
 .tool.sem-link{cursor:default}
+
+/* sino: engrenagem das configurações */
+.sp-lado{display:flex;align-items:center;gap:10px}
+.sp-eng{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;width:30px;height:30px;font-size:1rem;line-height:1;cursor:pointer}
+.sp-eng:hover,.sp-eng.on{color:var(--accent);border-color:var(--accent)}

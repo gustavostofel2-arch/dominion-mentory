@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { abrirSino } from "../painel/notificacoes/actions";
 import type { Notif } from "@/lib/notificar";
 import NotifItem from "./NotifItem";
-import AtivarPush from "./AtivarPush";
+import AtivarPush, { type Estado } from "./AtivarPush";
 import { Icone } from "./Icone";
 import { definirSom, liberarAudio, somLigado, tocarSom } from "@/lib/som";
 
 export default function Sino({ naoLidas, vapid }: { naoLidas: number; vapid: string | null }) {
+  // configurações (ativar/desativar, som) ficam escondidas atrás da engrenagem, para não ocupar espaço
+  const [config, setConfig] = useState(false);
+  const [push, setPush] = useState<Estado>("carregando");
   const [aberto, setAberto] = useState(false);
   const [n, setN] = useState(naoLidas);
   const [itens, setItens] = useState<Notif[] | null>(null);
@@ -64,10 +67,16 @@ export default function Sino({ naoLidas, vapid }: { naoLidas: number; vapid: str
         <div className="sino-pop" role="dialog" aria-label="Notificações">
           <div className="sp-head">
             <b>Notificações</b>
-            <a href="/painel/notificacoes">Ver todas →</a>
+            <span className="sp-lado">
+              <a href="/painel/notificacoes">Ver todas →</a>
+              <button type="button" className={`sp-eng${config ? " on" : ""}`} onClick={() => setConfig((v) => !v)} aria-expanded={config} aria-label="Configurações das notificações" title="Configurações">⚙</button>
+            </span>
           </div>
-          <AtivarPush vapid={vapid} compacto />
-          <div className="sp-opcoes">
+          {/* quem já ativou não vê o bloco de ativar; ele só aparece para quem ainda não ativou ou ao abrir a engrenagem */}
+          <div style={push === "ativo" && !config ? { display: "none" } : undefined}>
+            <AtivarPush vapid={vapid} compacto aoMudarEstado={setPush} />
+          </div>
+          {config && <div className="sp-opcoes">
             <label className="chk">
               <input
                 type="checkbox"
@@ -81,7 +90,7 @@ export default function Sino({ naoLidas, vapid }: { naoLidas: number; vapid: str
             </label>
             <button type="button" className="btn mini" onClick={() => { liberarAudio(); tocarSom(true); }}>▶ Ouvir</button>
             <button type="button" className="btn mini" onClick={() => { setAberto(false); window.dispatchEvent(new CustomEvent("dm:abrir-guia")); }}>Como ativar no celular</button>
-          </div>
+          </div>}
           <div className="sp-lista">
             {itens === null && <p className="sp-vazio">Carregando…</p>}
             {itens?.length === 0 && (
