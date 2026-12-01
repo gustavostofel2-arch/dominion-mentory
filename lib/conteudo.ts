@@ -224,7 +224,7 @@ export const REGRAS_PLATAFORMA: Regra[] = [
 export const REGULAMENTO_RACE: Regra[] = [
   {
     titulo: "Período e prazo de envio",
-    html: "<p>A corrida da Turma 1 acontece de <b>01/11/2026 a 30/11/2026</b>. O faturamento é acumulativo durante todo este período, somando o GMV de <b>quantas contas você tiver</b>.</p><p>Você deve enviar o total de faturamento no grupo até <b>02/12</b> para análise. Depois dessa data, nenhuma comprovação será aceita e você fica de fora da disputa do pódio.</p>",
+    html: "<p>A corrida da Turma 1 acontece de <b>01/11/2026 a 30/11/2026</b>. O faturamento é acumulativo durante todo este período, somando o GMV de <b>quantas contas você tiver</b>.</p><p>Você deve enviar o total de faturamento no grupo até <b>01/12 às 18h30</b> para análise. Depois dessa data, nenhuma comprovação será aceita e você fica de fora da disputa do pódio.</p>",
   },
   {
     titulo: "Onde e como postar (obrigatório para o pódio)",
@@ -232,7 +232,7 @@ export const REGULAMENTO_RACE: Regra[] = [
   },
   {
     titulo: "Não serão aceitos",
-    html: "<ul><li>Envios após 02/12</li><li>Prints cortados</li><li>Prints sem o filtro de data correto</li><li>Envios sem o relato da jornada</li><li>Envios apenas com texto</li></ul>",
+    html: "<ul><li>Envios após 01/12 às 18h30</li><li>Prints cortados</li><li>Prints sem o filtro de data correto</li><li>Envios sem o relato da jornada</li><li>Envios apenas com texto</li></ul>",
   },
   {
     titulo: "Dominion MVP",

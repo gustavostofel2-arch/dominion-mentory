@@ -148,7 +148,7 @@ export const PAGINAS_PADRAO: PaginaPadrao[] = [
           texto: "",
           inicio: iso("2026-11-01T00:00:00-03:00"),
           fim: iso("2026-11-30T23:59:59-03:00"),
-          prazo: iso("2026-12-02T23:59:59-03:00"),
+          prazo: iso("2026-12-01T18:30:00-03:00"),
           prazo_rotulo: "Prazo máximo de envio",
           contagem: true,
           premios: [],
@@ -271,7 +271,7 @@ export const PAGINAS_PADRAO: PaginaPadrao[] = [
             "A corrida da Turma 1 está oficialmente aberta! São 2 premiações acontecendo ao mesmo tempo: o pódio de faturamento e o Dominion MVP.",
           inicio: iso("2026-11-01T00:00:00-03:00"),
           fim: iso("2026-11-30T23:59:59-03:00"),
-          prazo: iso("2026-12-02T23:59:59-03:00"),
+          prazo: iso("2026-12-01T18:30:00-03:00"),
           prazo_rotulo: "Prazo máximo de envio",
           contagem: true,
           premios: [
@@ -288,7 +288,7 @@ export const PAGINAS_PADRAO: PaginaPadrao[] = [
         dados: {
           estilo: "caixa",
           corpo: md(
-            "## Parte 1 · Pódio de faturamento\n\nOs alunos competem para faturar o máximo possível no TikTok Shop. Não importa com quantas contas você trabalha: vale somar o GMV de **quantas contas você tiver**. O faturamento é acumulativo durante todo o período.\n\n**Envie o total de faturamento no grupo até 02/12.** Depois dessa data, nenhuma comprovação será aceita e você fica fora da disputa do pódio.",
+            "## Parte 1 · Pódio de faturamento\n\nOs alunos competem para faturar o máximo possível no TikTok Shop. Não importa com quantas contas você trabalha: vale somar o GMV de **quantas contas você tiver**. O faturamento é acumulativo durante todo o período.\n\n**Envie o total de faturamento no grupo até 01/12 às 18h30.** Depois dessa data, nenhuma comprovação será aceita e você fica fora da disputa do pódio.",
           ),
         },
       },
@@ -306,7 +306,7 @@ export const PAGINAS_PADRAO: PaginaPadrao[] = [
         dados: {
           estilo: "caixa",
           corpo: md(
-            "## Não serão aceitos\n\n- Envios após 02/12\n- Prints cortados\n- Prints sem o filtro de data correto\n- Envios sem o relato da jornada\n- Envios apenas com texto",
+            "## Não serão aceitos\n\n- Envios após 01/12 às 18h30\n- Prints cortados\n- Prints sem o filtro de data correto\n- Envios sem o relato da jornada\n- Envios apenas com texto",
           ),
         },
       },
