@@ -11,8 +11,8 @@ export function extrairEmails(texto: string): string[] {
 
 export type Acao = "ativar" | "desativar" | "ignorar";
 
-const SINAIS_DESATIVAR = ["cancel", "refund", "reembols", "chargeback", "estorn", "expire", "expir", "ended", "inativ", "overdue", "atras", "inadimpl", "blocked", "bloque", "revoked", "revog"];
-const SINAIS_ATIVAR = ["confirm", "approved", "aprov", "paid", "pago", "access_started", "acesso_iniciado", "active", "ativ", "renew", "renov", "recurrent_payment", "started"];
+const SINAIS_DESATIVAR = ["cancel", "refund", "reembols", "chargeback", "estorn", "expire", "expir", "ended", "inativ", "overdue", "atras", "inadimpl", "blocked", "bloque", "revoked", "revog", "remov", "fim_"];
+const SINAIS_ATIVAR = ["confirm", "approved", "aprov", "paid", "pago", "access_started", "acesso_iniciado", "active", "ativ", "renew", "renov", "recurrent_payment", "started", "complet", "liberad", "liberacao"];
 
 /** Decide o que fazer a partir do nome do evento. Nomes que não reconhecemos são ignorados (e ficam registrados). */
 export function classificarEvento(evento: string): Acao {
