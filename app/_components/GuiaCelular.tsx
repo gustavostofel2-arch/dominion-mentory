@@ -86,7 +86,8 @@ export default function GuiaCelular({ vapid }: { vapid: string | null }) {
       if (!e.celular) return;
       const salvo = ler();
       if (salvo === "ok") return;
-      if (salvo?.startsWith("adiar:") && Date.now() < Number(salvo.slice(6))) return;
+      // no navegador, "agora não" adia por 3 dias; já dentro do app instalado, o guia volta até as notificações serem ativadas
+      if (!e.instalado && salvo?.startsWith("adiar:") && Date.now() < Number(salvo.slice(6))) return;
       // quem já ativou as notificações neste aparelho não precisa ver o guia
       try {
         if ("serviceWorker" in navigator && "Notification" in window) {
