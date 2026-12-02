@@ -184,7 +184,7 @@ export const BLOCOS: Record<TipoBloco, DefBloco> = {
         rotulo: "Seções",
         rotuloItem: "Seção",
         max: 12,
-        novo: { titulo: "Nova seção", itens: [{ icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir" }] },
+        novo: { titulo: "Nova seção", itens: [{ icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir", destaque: false }] },
         item: [
           T("titulo", "Nome da seção", { max: 80, placeholder: "Ex.: Método e aulas" }),
           {
@@ -193,7 +193,7 @@ export const BLOCOS: Record<TipoBloco, DefBloco> = {
             rotulo: "Cartões da seção",
             rotuloItem: "Cartão",
             max: 24,
-            novo: { icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir" },
+            novo: { icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir", destaque: false },
             item: [
               { k: "icone", nome: "icone", rotulo: "Ícone" },
               S("cor", "Cor do cartão", [["", "Neutra"], ["azul", "Azul"], ["laranja", "Laranja"], ["verde", "Verde"], ["roxo", "Roxo"], ["vermelho", "Vermelho"]]),
@@ -202,6 +202,7 @@ export const BLOCOS: Record<TipoBloco, DefBloco> = {
               A("texto", "Descrição", { max: 300 }),
               U("url", "Link (abre em outra aba)"),
               T("botao", "Texto do botão", { max: 20, placeholder: "abrir" }),
+              { k: "sim", nome: "destaque", rotulo: "Cartão grande de destaque (aparece primeiro na seção, como o “Comece aqui”)" },
             ],
           },
         ],
@@ -210,7 +211,7 @@ export const BLOCOS: Record<TipoBloco, DefBloco> = {
     padrao: {
       titulo: "",
       colunas: "3",
-      secoes: [{ titulo: "Nova seção", itens: [{ icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir" }] }],
+      secoes: [{ titulo: "Nova seção", itens: [{ icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir", destaque: false }] }],
     },
   },
   botoes: {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BLOCOS, ICONES_PAGINA, comPadrao, type Campo, type Dados, type TipoBloco } from "@/lib/blocos";
-import { salvarBlocoRapido } from "../../painel/paginas/actions";
+import { converterFerramentas, salvarBlocoRapido } from "../../painel/paginas/actions";
 import { previaBloco } from "../../painel/paginas/previa";
 import { mostrarToast } from "@/lib/toast";
 import EditorTexto from "../EditorTexto";
@@ -266,6 +266,21 @@ export default function FormBloco({
     aoFechar();
   }
 
+  function transformar() {
+    if (!window.confirm("Transformar este bloco em cartões editáveis? Cada ferramenta vira um cartão que você edita, move e apaga aqui mesmo. Os módulos do Admin deixam de aparecer nesta página.")) return;
+    setErro("");
+    salvar(async () => {
+      const r = await converterFerramentas(bloco.id);
+      if (!r.ok) {
+        setErro(r.erro);
+        return;
+      }
+      mostrarToast({ texto: "Pronto! Agora cada cartão é editável: abra “Editar” no bloco.", tipo: "ok" });
+      router.refresh();
+      fechar();
+    });
+  }
+
   function enviar(e: React.FormEvent) {
     e.preventDefault();
     setErro("");
@@ -312,6 +327,13 @@ export default function FormBloco({
         <form className="modal-duas" onSubmit={enviar}>
           <div className="modal-corpo">
             <p className="dica" style={{ marginBottom: 14 }}>{def.descricao}</p>
+            {bloco.tipo === "ferramentas" && (
+              <div className="nota" style={{ marginBottom: 16 }}>
+                <b>Quer editar, trocar o nome ou apagar cartão por cartão?</b>
+                <p style={{ margin: "6px 0 10px" }}>Este bloco é automático: ele só mostra o que está em Admin → Módulos e ferramentas. Transforme em “Seções de cartões” e cada cartão passa a ser editável aqui na página.</p>
+                <button type="button" className="btn primary sm" onClick={transformar} disabled={salvando}>Transformar em cartões editáveis</button>
+              </div>
+            )}
             <div className="campos-post">
               {def.campos.length === 0 && <p className="dica">Este bloco não tem opções para editar.</p>}
               {def.campos.map((c) => (

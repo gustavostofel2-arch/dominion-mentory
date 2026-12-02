@@ -12,6 +12,7 @@ import { SLUGS_RESERVADOS } from "@/lib/paginas";
 import { apagarImagem, enviarImagem } from "@/lib/storage";
 import { COOKIE_EDICAO } from "@/lib/edicao";
 import { emitir } from "@/lib/tempo-real";
+import { carregarCatalogo } from "@/lib/catalogo";
 
 const ADMIN_PAGINAS = "/painel/admin/paginas";
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -483,6 +484,45 @@ export async function salvarBlocoRapido(id: string, dadosJson: string): Promise<
   } catch (e) {
     const m = (e as { message?: string } | null)?.message ?? "";
     return { ok: false, erro: /does not exist|schema cache|relation/i.test(m) ? "As tabelas de páginas ainda não existem no Supabase (rode a etapa 5)." : "Não foi possível salvar agora. Tente de novo." };
+  }
+  limparTudo();
+  avisar();
+  return { ok: true };
+}
+
+/**
+ * Transforma um bloco "Ferramentas e aulas" (automático, vem dos módulos do Admin) em "Seções de cartões":
+ * cada módulo vira uma seção e cada ferramenta vira um cartão que dá para editar, trocar de lugar e apagar na própria página.
+ */
+export async function converterFerramentas(id: string): Promise<{ ok: true } | { ok: false; erro: string }> {
+  await exigirAdmin();
+  if (!UUID.test(id)) return { ok: false, erro: "Bloco não encontrado." };
+  try {
+    const db = supabaseAdmin();
+    const { data, error } = await db.from("blocos").select("tipo,dados").eq("id", id).maybeSingle();
+    if (error) throw error;
+    const atual = data as { tipo?: string; dados?: Dados } | null;
+    if (!atual || atual.tipo !== "ferramentas") return { ok: false, erro: "Este bloco não é o de ferramentas automáticas." };
+    const alvo = String((atual.dados ?? {}).modulo ?? "todos");
+    const mostrar = String((atual.dados ?? {}).mostrar ?? "tudo");
+    const COR: Record<string, string> = { op: "laranja", calc: "azul", ia: "roxo", aula: "verde" };
+    const modulos = (await carregarCatalogo()).filter((m) => alvo === "todos" || m.id === alvo);
+    const secoes = modulos
+      .map((m) => ({
+        titulo: m.titulo,
+        itens: m.itens
+          .filter((i) => (mostrar === "destaques" ? i.destaque : mostrar === "modulos" ? !i.destaque : true))
+          .slice(0, 24)
+          .map((i) => ({ icone: i.icone || "grid", cor: COR[m.cor] ?? "", etiqueta: i.tag ?? "", titulo: i.titulo, texto: i.descricao ?? "", url: i.url, botao: "abrir", destaque: !!i.destaque })),
+      }))
+      .filter((sec) => sec.itens.length > 0)
+      .slice(0, 12);
+    if (!secoes.length) return { ok: false, erro: "Não há ferramentas cadastradas para transformar." };
+    const dados = normalizarDados("secoes", { titulo: String((atual.dados ?? {}).titulo ?? ""), colunas: "3", secoes });
+    const r = await db.from("blocos").update({ tipo: "secoes", dados }).eq("id", id);
+    if (r.error) throw r.error;
+  } catch {
+    return { ok: false, erro: "Não foi possível transformar agora. Tente de novo." };
   }
   limparTudo();
   avisar();

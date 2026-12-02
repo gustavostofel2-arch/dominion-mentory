@@ -190,7 +190,7 @@ export default async function ConteudoBloco({ bloco, ctx }: { bloco: Bloco; ctx:
     }
 
     case "secoes": {
-      const secoes = arr<{ titulo: string; itens: { icone: string; cor?: string; etiqueta: string; titulo: string; texto: string; url: string; botao: string }[] }>(d.secoes).filter((x) => arr(x.itens).length);
+      const secoes = arr<{ titulo: string; itens: { icone: string; cor?: string; etiqueta: string; titulo: string; texto: string; url: string; botao: string; destaque?: boolean }[] }>(d.secoes).filter((x) => arr(x.itens).length);
       if (!secoes.length) return ctx.admin ? <BlocoVazio nome="Seções de cartões" /> : null;
       const colunas = ["2", "3", "4"].includes(s(d.colunas)) ? s(d.colunas) : "3";
       return (
@@ -200,8 +200,18 @@ export default async function ConteudoBloco({ bloco, ctx }: { bloco: Bloco; ctx:
             {secoes.map((sec, k) => (
               <div className="group" key={k}>
                 {sec.titulo ? <h3>{sec.titulo}</h3> : null}
-                <div className={`grid sec-c${colunas}`}>
-                  {arr<(typeof sec.itens)[number]>(sec.itens).map((it, i) => (
+                {arr<(typeof sec.itens)[number]>(sec.itens).filter((it) => it.destaque).map((it, i) => (
+                  <Lnk url={it.url} className={`start${corDe(it.cor)}`} key={"d" + i}>
+                    <div style={{ position: "relative", zIndex: 1 }}>
+                      <span className="chip aula">{it.etiqueta || "Comece aqui"}</span>
+                      <h3>{it.titulo}</h3>
+                      {it.texto ? <p>{it.texto}</p> : null}
+                    </div>
+                    {it.url ? <span className="btn primary go">{it.botao || "Abrir"}</span> : null}
+                  </Lnk>
+                ))}
+                <div className={`grid sec-c${colunas}`} style={{ marginTop: arr<(typeof sec.itens)[number]>(sec.itens).some((it) => it.destaque) ? 14 : 0 }}>
+                  {arr<(typeof sec.itens)[number]>(sec.itens).filter((it) => !it.destaque).map((it, i) => (
                     <Lnk url={it.url} className={`tool${it.url ? "" : " sem-link"}${corDe(it.cor)}`} key={i}>
                       <span className="ic"><Icone nome={it.icone} /></span>
                       <h4>{it.titulo}</h4>
