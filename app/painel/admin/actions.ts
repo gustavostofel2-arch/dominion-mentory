@@ -443,7 +443,18 @@ function lerPost(form: FormData, volta: string) {
     publicado: marcado(form, "publicado"),
     // onde a postagem aparece: "" = Novidades, ou o endereço de uma página (só letras minúsculas, números e hífen)
     pagina_slug: /^[a-z0-9]+(-[a-z0-9]+)*$/.test(txt(form, "pagina_slug", 40)) && txt(form, "pagina_slug", 40) !== "novidades" ? txt(form, "pagina_slug", 40) : null,
+    // outras páginas onde a postagem também aparece ("novidades" é a aba Novidades)
+    paginas_extra: [...new Set(form.getAll("paginas_extra").map((v) => String(v).trim()).filter((v) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 40))].slice(0, 12),
+    // botão com link anexado à postagem
+    ...lerBotao(form),
   };
+}
+
+/** Botão com link da postagem: só vale com um link seguro; sem nome, o botão se chama "Abrir link". */
+function lerBotao(form: FormData): { botao_url: string | null; botao_texto: string | null } {
+  const bruto = txt(form, "botao_url", 700);
+  const url = bruto ? urlOk(bruto) : null;
+  return { botao_url: url, botao_texto: url ? txt(form, "botao_texto", 30) || null : null };
 }
 
 type DadosPost = { id: string; titulo: string; corpo: string; publicado: boolean; imagem: string | null; formato: string | null };
@@ -455,12 +466,14 @@ async function sincronizarAviso(form: FormData, post: DadosPost): Promise<"criad
 async function inserirPost(linha: Record<string, unknown>): Promise<string> {
   const db = supabaseAdmin();
   let r = await db.from("posts").insert(linha).select("id").single();
-  if (r.error && /autor_usuario|pagina_slug/i.test(r.error.message)) {
-    // etapa 4 ou 7 ainda não rodou no banco: grava sem o @ do autor / sem a página
+  // etapas 4, 7 ou 12 ainda não rodaram no banco: grava sem os campos que faltam (os mais novos primeiro)
+  for (const grupo of [["paginas_extra", "botao_url", "botao_texto"], ["pagina_slug"], ["autor_usuario"]]) {
+    if (!r.error || !new RegExp(grupo.join("|"), "i").test(r.error.message)) continue;
     const resto = { ...linha };
-    delete resto.autor_usuario;
-    delete resto.pagina_slug;
-    r = await db.from("posts").insert(resto).select("id").single();
+    for (const k of grupo) delete resto[k];
+    // se um grupo mais novo já foi tirado, continua sem ele
+    linha = resto;
+    r = await db.from("posts").insert(linha).select("id").single();
   }
   if (r.error) throw r.error;
   return (r.data as { id: string }).id;
@@ -623,11 +636,11 @@ export async function salvarPost(form: FormData) {
   try {
     const db = supabaseAdmin();
     let { error } = await db.from("posts").update({ ...campos, formato, imagem_url }).eq("id", id);
-    if (error && /pagina_slug/i.test(error.message)) {
-      // etapa 7 ainda não rodou: salva sem a página
-      const { pagina_slug: _ignorado, ...semPagina } = campos;
-      void _ignorado;
-      ({ error } = await db.from("posts").update({ ...semPagina, formato, imagem_url }).eq("id", id));
+    let atuais: Record<string, unknown> = { ...campos };
+    for (const grupo of [["paginas_extra", "botao_url", "botao_texto"], ["pagina_slug"]]) {
+      if (!error || !new RegExp(grupo.join("|"), "i").test(error.message)) continue;
+      for (const k of grupo) delete atuais[k];
+      ({ error } = await db.from("posts").update({ ...atuais, formato, imagem_url }).eq("id", id));
     }
     if (error) throw error;
   } catch (e) {

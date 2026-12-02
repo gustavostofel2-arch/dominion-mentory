@@ -744,3 +744,5 @@ button.cal-mais{background:none;border:0;color:var(--muted);text-align:left;curs
 .pa-quando b{font:700 .98rem var(--display)}
 .pa-quando small{color:var(--muted);font-size:.78rem}
 .pa-acoes{display:flex;gap:8px;flex-wrap:wrap}
+
+.post-botao{margin:14px 0 2px}

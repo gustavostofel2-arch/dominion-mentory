@@ -88,6 +88,9 @@ export default async function AdminPosts() {
                 avisoTipo: p.avisoTipo,
                 agendadoPara: agenda.get(p.id) ?? null,
                 paginaSlug: p.paginaSlug,
+                paginasExtra: p.paginasExtra,
+                botaoUrl: p.botaoUrl,
+                botaoTexto: p.botaoTexto,
               }}
             />
             <div className="acts">

@@ -32,6 +32,9 @@ export default function PostCard({ post, completo = false, admin = false, evento
                 publicado: post.publicado,
                 avisoTipo: post.avisoTipo,
                 paginaSlug: post.paginaSlug,
+                paginasExtra: post.paginasExtra,
+                botaoUrl: post.botaoUrl,
+                botaoTexto: post.botaoTexto,
               }}
             />
           )}
@@ -60,6 +63,14 @@ export default function PostCard({ post, completo = false, admin = false, evento
       )}
 
       {post.corpo && <div className={`ptexto${completo ? "" : " clamp"}`}>{renderConteudo(post.corpo)}</div>}
+
+      {post.botaoUrl && (
+        <div className="post-botao">
+          <a className="btn primary" href={post.botaoUrl} target={post.botaoUrl.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer">
+            {post.botaoTexto || "Abrir link"} <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
 
       {evento && <AgendaDoPost evento={evento} />}
 

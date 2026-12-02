@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { eventoDoPost } from "../painel/calendario/actions";
 import SeletorLembretes from "./SeletorLembretes";
+import { useDestinos } from "./Destinos";
 import EditorTexto from "./EditorTexto";
 import UploadImagem from "./UploadImagem";
 import CampoEmoji from "./CampoEmoji";
@@ -16,6 +17,10 @@ export type PostEditavel = {
   fixado: boolean;
   publicado: boolean;
   avisoTipo: "info" | "importante" | "urgente" | null;
+  /** Outras páginas onde também aparece. */
+  paginasExtra?: string[];
+  botaoUrl?: string | null;
+  botaoTexto?: string | null;
   /** Página onde está publicada (slug). Vazio = Novidades. */
   paginaSlug?: string | null;
   /** Se a publicação está agendada: data no formato do campo (horário de Brasília). */
@@ -40,6 +45,13 @@ export default function CamposPost({
   destino?: string;
   opcoes?: OpcaoDestino[];
 }) {
+  // "Mostrar também em": as outras páginas que têm bloco de postagens
+  const destinosTodos = useDestinos();
+  const paginaDela = destino ?? post?.paginaSlug ?? (opcoes ? undefined : "novidades");
+  const outras = opcoes ?? destinosTodos.filter((d) => d.slug !== paginaDela);
+  const [extras, setExtras] = useState<string[]>(post?.paginasExtra ?? []);
+  const alternarExtra = (slug: string) => setExtras((x) => (x.includes(slug) ? x.filter((y) => y !== slug) : [...x, slug]));
+
   // Marcar no calendário (edição: carrega o evento que já existe para esta postagem)
   const [cal, setCal] = useState({ marcar: false, dia: "", hora: "20:00", horaFim: "", link: "", linkTexto: "", lembretes: [60] as number[] });
   const [calPronto, setCalPronto] = useState(!post);
@@ -92,7 +104,7 @@ export default function CamposPost({
         <legend>Onde aparece</legend>
         <label className="chk">
           <input type="checkbox" name="publicado" defaultChecked={post ? post.publicado : true} />
-          <span><b>Publicada</b> em Novidades <small>(desmarque para guardar como rascunho)</small></span>
+          <span><b>Publicada</b> <small>(desmarque para guardar como rascunho, que só você vê)</small></span>
         </label>
         <label className="chk">
           <input type="checkbox" name="fixado" defaultChecked={post?.fixado ?? false} />
@@ -132,6 +144,34 @@ export default function CamposPost({
             <p className="dica full">A imagem da postagem vai junto no aviso: <b>Banner 16:9</b> aparece larga em cima do aviso; <b>quadrada</b> ou <b>retrato</b> aparece como miniatura ao lado do texto.</p>
           </div>
         )}
+      </fieldset>
+
+      {outras.length > 0 && (
+        <fieldset className="opcoes">
+          <legend>Mostrar também em</legend>
+          {outras.map((d) => (
+            <label className="chk" key={d.slug}>
+              <input type="checkbox" name="paginas_extra" value={d.slug} checked={extras.includes(d.slug)} onChange={() => alternarExtra(d.slug)} />
+              <span><b>{d.rotulo}</b></span>
+            </label>
+          ))}
+          <p className="dica">A postagem fica na página principal e aparece também nas que você marcar aqui.</p>
+        </fieldset>
+      )}
+
+      <fieldset className="opcoes">
+        <legend>Botão com link (opcional)</legend>
+        <div className="fgrid">
+          <div className="fld">
+            <label>Link do botão</label>
+            <input type="text" name="botao_url" inputMode="url" maxLength={700} defaultValue={post?.botaoUrl ?? ""} placeholder="https://… (formulário, aula, material)" />
+          </div>
+          <div className="fld">
+            <label>Nome do botão</label>
+            <input type="text" name="botao_texto" maxLength={30} defaultValue={post?.botaoTexto ?? ""} placeholder="Ex.: Preencher o formulário" />
+          </div>
+        </div>
+        <p className="dica">Aparece embaixo da postagem, mesmo sem agenda. Sem nome, o botão se chama “Abrir link”.</p>
       </fieldset>
 
       <fieldset className="opcoes">

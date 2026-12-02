@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import BarraProgresso from "../_components/BarraProgresso";
 import RegistrarApp from "../_components/RegistrarApp";
+import { DestinosProvider } from "../_components/Destinos";
 import "./painel.css";
 import "./comunidade.css";
 import { sair } from "../login/actions";
@@ -19,6 +20,7 @@ import { emailLogado, ehAdminParaMenu } from "@/lib/admin";
 import { titulosParaBusca } from "@/lib/feed";
 import { contarNaoLidas } from "@/lib/notificar";
 import { carregarPainel, rotuloMenu } from "@/lib/paginas";
+import { modoFeed } from "@/lib/blocos";
 import { textoPuro } from "@/lib/doc";
 
 
@@ -81,6 +83,7 @@ export default async function PainelLayout({ children }: { children: React.React
   }
 
   return (
+    <DestinosProvider destinos={paginas.filter((p) => p.blocos.some((b) => b.tipo === "feed" && modoFeed(b.dados) === "pagina")).map((p) => ({ slug: p.slug, rotulo: rotuloMenu(p) }))}>
     <div className="app">
       <BarraProgresso />
       <RegistrarApp />
@@ -118,5 +121,6 @@ export default async function PainelLayout({ children }: { children: React.React
         <MensagemUrl />
       </Suspense>
     </div>
+    </DestinosProvider>
   );
 }

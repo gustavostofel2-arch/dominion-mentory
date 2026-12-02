@@ -23,6 +23,11 @@ export type Post = {
   avisoTipo: TipoAviso | null;
   /** Página onde a postagem foi publicada (slug). Vazio = Novidades. */
   paginaSlug: string | null;
+  /** Outras páginas onde ela também aparece. */
+  paginasExtra: string[];
+  /** Botão com link anexado à postagem (opcional). */
+  botaoUrl: string | null;
+  botaoTexto: string | null;
 };
 
 export type Comentario = {
@@ -51,10 +56,11 @@ type LinhaPost = {
   eu_curti?: boolean;
   aviso_tipo?: TipoAviso | null;
   pagina_slug?: string | null;
+  paginas_extra?: string[] | null;
+  botao_url?: string | null;
+  botao_texto?: string | null;
 };
 
-const COLUNAS_BASE = "id,titulo,corpo,imagem_url,formato,fixado,publicado,autor_nome,criado_em,pagina_slug";
-const COLUNAS_SEM_PAGINA = "id,titulo,corpo,imagem_url,formato,fixado,publicado,autor_nome,criado_em";
 
 function paraPost(l: LinhaPost, extra?: Partial<Post>): Post {
   return {
@@ -73,6 +79,9 @@ function paraPost(l: LinhaPost, extra?: Partial<Post>): Post {
     euCurti: !!l.eu_curti,
     avisoTipo: l.aviso_tipo ?? null,
     paginaSlug: l.pagina_slug ?? null,
+    paginasExtra: Array.isArray(l.paginas_extra) ? l.paginas_extra : [],
+    botaoUrl: l.botao_url ?? null,
+    botaoTexto: l.botao_texto ?? null,
     ...extra,
   };
 }
@@ -92,8 +101,11 @@ type Opcoes = {
 /** Caminho antigo (várias consultas): só usado se a função do banco da etapa 4 ainda não existe. */
 async function listarLegado(o: Opcoes, comPagina = true): Promise<Post[]> {
   const db = supabaseAdmin();
-  let q = db.from("posts").select(comPagina ? COLUNAS_BASE : COLUNAS_SEM_PAGINA);
-  if (comPagina && o.pagina) q = o.comNovidades ? q.or(`pagina_slug.eq.${o.pagina},pagina_slug.is.null`) : q.eq("pagina_slug", o.pagina);
+  let q = db.from("posts").select("*");
+  if (comPagina && o.pagina) {
+    const partes = [`pagina_slug.eq.${o.pagina}`, `paginas_extra.cs.{${o.pagina}}`, ...(o.comNovidades ? ["pagina_slug.is.null"] : [])];
+    q = q.or(partes.join(","));
+  }
   if (!o.rascunhos) q = q.eq("publicado", true);
   if (o.soFixados) q = q.eq("fixado", true);
   if (o.fixadosPrimeiro !== false) q = q.order("fixado", { ascending: false });
