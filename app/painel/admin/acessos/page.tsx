@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { tempoRelativo } from "@/lib/tempo";
-import { importarMentorados } from "../actions";
+import { adicionarMentorado, importarMentorados } from "../actions";
 import ConfirmButton from "../ConfirmButton";
 import TabelaAdocao, { type LinhaAdocao } from "./TabelaAdocao";
 
@@ -81,6 +81,24 @@ export default async function AdminAcessos() {
         <div className="stat"><b>{ativos}</b><span>mentorados ativos</span></div>
         <div className="stat"><b>{inativos}</b><span>inativos</span></div>
         <div className="stat"><b>{tokenOk ? "Pronto" : "Falta o segredo"}</b><span>webhook da Last Link</span></div>
+      </div>
+
+      <div className="panel" id="manual">
+        <h2>Adicionar um e-mail manualmente</h2>
+        <p className="dica">Libera o acesso de uma pessoa na hora (ou reativa, se ela já existia).</p>
+        <form action={adicionarMentorado}>
+          <div className="fgrid">
+            <div className="fld">
+              <label>E-mail</label>
+              <input type="email" name="email" required maxLength={200} placeholder="aluno@gmail.com" />
+            </div>
+            <div className="fld">
+              <label>Nome (opcional)</label>
+              <input type="text" name="nome" maxLength={120} placeholder="Nome do aluno" />
+            </div>
+          </div>
+          <div className="acts"><button className="btn primary" type="submit">Adicionar e liberar</button></div>
+        </form>
       </div>
 
       <div className="panel" id="adocao">

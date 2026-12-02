@@ -894,6 +894,28 @@ export async function atualizarSite() {
 
 const ACESSOS = "/painel/admin/acessos";
 
+/** Libera (ou reativa) UM e-mail na mão, com nome opcional. */
+export async function adicionarMentorado(form: FormData) {
+  await exigirAdmin();
+  const email = extrairEmails(String(form.get("email") ?? "").slice(0, 400))[0];
+  if (!email) voltar(ACESSOS, "erro", "Esse e-mail não parece válido. Confira e tente de novo.");
+  const nome = String(form.get("nome") ?? "").trim().slice(0, 120) || null;
+  try {
+    const db = supabaseAdmin();
+    const { data: existe } = await db.from("mentorados").select("email,ativo").eq("email", email).maybeSingle();
+    if (existe) {
+      const { error } = await db.from("mentorados").update({ ativo: true, ...(nome ? { nome } : {}) }).eq("email", email);
+      if (error) throw error;
+      voltar(ACESSOS, "ok", (existe as { ativo: boolean }).ativo ? `${email} já estava ativo.` : `${email} já existia e foi reativado.`);
+    }
+    const { error } = await db.from("mentorados").insert({ email, nome, ativo: true, observacao: "Adicionado manualmente" });
+    if (error) throw error;
+  } catch (e) {
+    falhou(ACESSOS, e);
+  }
+  voltar(ACESSOS, "ok", `${email} adicionado e já pode entrar.`);
+}
+
 /**
  * Importa uma lista de e-mails (colada de planilha ou CSV da Last Link): todos viram ATIVOS.
  * Com "só estes ficam ativos", quem está ativo e NÃO está na lista é desativado (admins nunca são desativados).
