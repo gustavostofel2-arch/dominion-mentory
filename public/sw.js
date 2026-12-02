@@ -12,7 +12,7 @@ self.addEventListener("push", (event) => {
   const titulo = d.titulo || "Dominion Mentory";
   const opcoes = {
     body: d.texto || "",
-    icon: "/icons/icon-192.png",
+    icon: "/icons/icon-v2-192.png",
     badge: "/icons/badge-96.png",
     lang: "pt-BR",
     timestamp: Date.now(),

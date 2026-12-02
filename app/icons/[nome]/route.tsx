@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
-import { ICONE_BASE64 } from "@/lib/iconeBase";
 
-// Gera os ícones do app instalável e do push: /icons/icon-192.png, /icons/icon-512.png e /icons/badge-96.png
+// Gera só o ícone pequeno da barra de notificações: /icons/badge-96.png
 export async function GET(_req: Request, { params }: { params: Promise<{ nome: string }> }) {
   const { nome } = await params;
 
@@ -20,16 +19,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ nome: s
     );
   }
 
-  const tamanho = nome === "icon-512.png" ? 512 : nome === "icon-192.png" ? 192 : 0;
-  if (!tamanho) return new Response("Não encontrado", { status: 404 });
-
-  return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#0a0a0b" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`data:image/png;base64,${ICONE_BASE64}`} width={tamanho} height={tamanho} alt="" />
-      </div>
-    ),
-    { width: tamanho, height: tamanho },
-  );
+  // endereços antigos (apps instalados e notificações antigas): levam para o ícone novo
+  const novo: Record<string, string> = { "icon-192.png": "/icons/icon-v2-192.png", "icon-512.png": "/icons/icon-v2-512.png" };
+  if (novo[nome]) return Response.redirect(new URL(novo[nome], _req.url), 308);
+  return new Response("Não encontrado", { status: 404 });
 }

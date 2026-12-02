@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const ICONE = "https://yhmteuxogzxdjevxlucv.supabase.co/storage/v1/object/public/flow/icon.png";
 
 export const metadata: Metadata = {
   title: "Dominion Mentory",
   description:
     "Dominion Mentory: mentoria para escalar a operação de TikTok Shop com multicontas. Sistema exclusivo para mentorados.",
-  icons: { icon: ICONE, apple: ICONE },
+  icons: {
+    icon: [
+      { url: "/icons/favicon-v2-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-v2-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-v2-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/icons/favicon-v2-32.png",
+    apple: [{ url: "/icons/apple-touch-v2.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
