@@ -58,7 +58,9 @@ export async function cancelarLembretes(eventoId: string) {
 /** Agenda um aviso de lembrete (sino + push) antes do evento. Devolve false se o horário já passou. */
 export async function criarLembrete(eventoId: string, titulo: string, inicio: string, minutosAntes: number, autor: string): Promise<boolean> {
   if (!minutosAntes) return false;
-  const quando = new Date(new Date(inicio).getTime() - minutosAntes * 60000);
+  // o verificador roda de 5 em 5 minutos: arredonda para o múltiplo de 5 anterior, para o aviso nunca chegar atrasado
+  const bruto = new Date(inicio).getTime() - minutosAntes * 60000;
+  const quando = new Date(Math.floor(bruto / 300_000) * 300_000);
   if (quando.getTime() < Date.now() + 60_000) return false;
   const hora = new Date(inicio).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
   const { error } = await supabaseAdmin().from("agenda").insert({

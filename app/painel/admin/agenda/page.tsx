@@ -67,7 +67,10 @@ export default async function AdminAgenda() {
   const enviadas = itens.filter((i) => i.status === "enviada").length;
   const falhas = itens.filter((i) => i.status === "falhou").length;
   const minutosSemPulso = pulso ? (Date.now() - new Date(pulso.ultima_execucao).getTime()) / 60000 : Infinity;
-  const relogioOk = minutosSemPulso <= 3;
+  // o verificador roda de 5 em 5 minutos, das 7h às 23h59 (Brasília); de madrugada ele fica em pausa de propósito
+  const horaBR = Number(new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false }));
+  const dormindo = horaBR < 7;
+  const relogioOk = minutosSemPulso <= 12 || (dormindo && !!pulso);
   const atrasadas = proximas.filter((i) => new Date(i.enviar_em).getTime() < Date.now() - 2 * 60000).length;
 
   if (semTabela) {
@@ -89,9 +92,9 @@ export default async function AdminAgenda() {
       <div className={"relogio " + (relogioOk ? "ok" : "ruim")}>
         <span className="ponto" aria-hidden />
         <div>
-          <b>{relogioOk ? "Verificador automático funcionando" : pulso ? "Verificador automático parado?" : "Verificador automático ainda não rodou"}</b>
+          <b>{relogioOk ? (dormindo ? "Verificador em pausa (madrugada)" : "Verificador automático funcionando") : pulso ? "Verificador automático parado?" : "Verificador automático ainda não rodou"}</b>
           <small>
-            {pulso ? `Última checagem ${ha(pulso.ultima_execucao)}${pulso.resumo ? ` · ${pulso.resumo}` : ""}.` : "Ele roda sozinho a cada minuto depois do deploy na Vercel (plano Pro)."}
+            {pulso ? `Última checagem ${ha(pulso.ultima_execucao)}${pulso.resumo ? ` · ${pulso.resumo}` : ""}.` : "Ele roda sozinho de 5 em 5 minutos, das 7h às 23h59, depois do deploy na Vercel."}
             {!relogioOk && " Enquanto isso, use o botão “Verificar agora”: ele envia o que já passou da hora."}
           </small>
         </div>
