@@ -555,7 +555,7 @@ async function sincronizarCalendario(form: FormData, postId: string, titulo: str
     }
     const linkBruto = txt(form, "cal_link", 600);
     const link = linkBruto ? urlOk(linkBruto) : null;
-    const id = await gravarEvento({ titulo, descricao: textoPuro(corpo).slice(0, 600), inicio, fim, link, postId, autor: email });
+    const id = await gravarEvento({ titulo, descricao: textoPuro(corpo).slice(0, 600), inicio, fim, link, linkTexto: txt(form, "cal_link_texto", 30) || null, postId, autor: email });
     await cancelarLembretes(id);
     const minutos = limparLembretes(form.getAll("cal_lembrete"));
     let feitos = 0;

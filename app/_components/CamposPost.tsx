@@ -41,7 +41,7 @@ export default function CamposPost({
   opcoes?: OpcaoDestino[];
 }) {
   // Marcar no calendário (edição: carrega o evento que já existe para esta postagem)
-  const [cal, setCal] = useState({ marcar: false, dia: "", hora: "20:00", horaFim: "", link: "", lembretes: [60] as number[] });
+  const [cal, setCal] = useState({ marcar: false, dia: "", hora: "20:00", horaFim: "", link: "", linkTexto: "", lembretes: [60] as number[] });
   const [calPronto, setCalPronto] = useState(!post);
   useEffect(() => {
     if (!post) return;
@@ -49,7 +49,7 @@ export default function CamposPost({
     eventoDoPost(post.id)
       .then((e) => {
         if (!vivo) return;
-        if (e) setCal({ marcar: true, dia: e.dia, hora: e.hora, horaFim: e.horaFim, link: e.link, lembretes: [] });
+        if (e) setCal({ marcar: true, dia: e.dia, hora: e.hora, horaFim: e.horaFim, link: e.link, linkTexto: e.linkTexto, lembretes: [] });
         setCalPronto(true);
       })
       .catch(() => vivo && setCalPronto(false));
@@ -161,6 +161,10 @@ export default function CamposPost({
             <div className="fld">
               <label>Link da call (opcional)</label>
               <input type="text" name="cal_link" inputMode="url" value={cal.link} placeholder="Link do Meet, Zoom…" onChange={(e) => setC("link", e.target.value)} />
+            </div>
+            <div className="fld">
+              <label>Nome do botão do link (opcional)</label>
+              <input type="text" name="cal_link_texto" maxLength={30} value={cal.linkTexto} placeholder="Ex.: Entrar na call, Acessar a aula" onChange={(e) => setC("linkTexto", e.target.value)} />
             </div>
             <div className="fld full">
               <label>Lembretes antes do evento</label>

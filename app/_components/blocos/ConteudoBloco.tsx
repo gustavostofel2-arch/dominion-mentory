@@ -294,6 +294,7 @@ export default async function ConteudoBloco({ bloco, ctx }: { bloco: Bloco; ctx:
         comNovidades: slug === "novidades",
       });
       const podePostar = ctx.admin && modo === "pagina";
+      const eventosPorPost = new Map((await listarEventos()).filter((e) => e.postId).map((e) => [e.postId as string, e]));
       return (
         <section className="bloco">
           <div className="wrap">
@@ -317,7 +318,7 @@ export default async function ConteudoBloco({ bloco, ctx }: { bloco: Bloco; ctx:
               </div>
             ) : (
               <div className="feed">
-                {posts.map((p) => <PostCard key={p.id} post={p} admin={ctx.admin} />)}
+                {posts.map((p) => <PostCard key={p.id} post={p} admin={ctx.admin} evento={eventosPorPost.get(p.id)} />)}
               </div>
             )}
           </div>

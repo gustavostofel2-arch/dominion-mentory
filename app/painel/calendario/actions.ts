@@ -15,6 +15,7 @@ export type EntradaEvento = {
   hora: string; // 20:00
   horaFim?: string;
   link: string;
+  linkTexto?: string;
   notificar: boolean;
   lembretes: number[]; // minutos antes do início (até 4)
 };
@@ -39,7 +40,7 @@ export async function salvarEvento(e: EntradaEvento): Promise<Resp> {
   const id = e.id && /^[0-9a-f-]{36}$/i.test(e.id) ? e.id : undefined;
 
   try {
-    const eventoId = await gravarEvento({ id, titulo, descricao: String(e.descricao ?? "").trim().slice(0, 1500), inicio, fim, link: link || null, autor: email });
+    const eventoId = await gravarEvento({ id, titulo, descricao: String(e.descricao ?? "").trim().slice(0, 1500), inicio, fim, link: link || null, linkTexto: String(e.linkTexto ?? "").trim().slice(0, 30) || null, autor: email });
     await cancelarLembretes(eventoId); // se mudou o horário, os lembretes antigos não valem mais
     let aviso = "";
     const minutos = limparLembretes(e.lembretes);
@@ -50,7 +51,7 @@ export async function salvarEvento(e: EntradaEvento): Promise<Resp> {
       if (feitos < minutos.length) aviso += ` (${minutos.length - feitos} já passou do horário e não foi agendado.)`;
     }
     if (e.notificar) {
-      await avisarEvento(titulo, inicio, email);
+      await avisarEvento(titulo, inicio, email, `/painel/calendario?evento=${eventoId}`);
       aviso = " Comunidade avisada." + aviso;
     }
     limparCalendario();
@@ -76,12 +77,12 @@ export async function excluirEvento(id: string): Promise<Resp> {
 }
 
 /** Dados do evento ligado a uma postagem (para o formulário de edição da postagem). */
-export async function eventoDoPost(postId: string): Promise<{ dia: string; hora: string; horaFim: string; link: string } | null> {
+export async function eventoDoPost(postId: string): Promise<{ dia: string; hora: string; horaFim: string; link: string; linkTexto: string } | null> {
   await exigirAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(postId)) return null;
   try {
-    const { data } = await supabaseAdmin().from("eventos").select("inicio,fim,link").eq("post_id", postId).maybeSingle();
-    const e = data as { inicio: string; fim: string | null; link: string | null } | null;
+    const { data } = await supabaseAdmin().from("eventos").select("*").eq("post_id", postId).maybeSingle();
+    const e = data as { inicio: string; fim: string | null; link: string | null; link_texto?: string | null } | null;
     if (!e) return null;
     const tz = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo", ...o });
     return {
@@ -89,6 +90,7 @@ export async function eventoDoPost(postId: string): Promise<{ dia: string; hora:
       hora: tz(e.inicio, { hour: "2-digit", minute: "2-digit" }),
       horaFim: e.fim ? tz(e.fim, { hour: "2-digit", minute: "2-digit" }) : "",
       link: e.link ?? "",
+      linkTexto: e.link_texto ?? "",
     };
   } catch {
     return null;

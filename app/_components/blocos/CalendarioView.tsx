@@ -7,7 +7,7 @@ import { excluirEvento, salvarEvento } from "../../painel/calendario/actions";
 import { mostrarToast } from "@/lib/toast";
 import SeletorLembretes from "../SeletorLembretes";
 
-export type EventoCli = { id: string; titulo: string; descricao: string; inicio: string; fim: string | null; link: string | null; postId: string | null };
+export type EventoCli = { id: string; titulo: string; descricao: string; inicio: string; fim: string | null; link: string | null; linkTexto?: string | null; postId: string | null };
 
 const TZ = "America/Sao_Paulo";
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -44,7 +44,7 @@ function baixarIcs(e: EventoCli) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-type Form = { id?: string; titulo: string; descricao: string; dia: string; hora: string; horaFim: string; link: string; lembretes: number[]; notificar: boolean };
+type Form = { id?: string; titulo: string; descricao: string; dia: string; hora: string; horaFim: string; link: string; linkTexto: string; lembretes: number[]; notificar: boolean };
 
 function FormEvento({ inicial, aoFechar }: { inicial: Form; aoFechar: () => void }) {
   const router = useRouter();
@@ -108,6 +108,11 @@ function FormEvento({ inicial, aoFechar }: { inicial: Form; aoFechar: () => void
               <input type="text" inputMode="url" value={f.link} placeholder="Link do Meet, Zoom…" onChange={(e) => set("link", e.target.value)} />
             </div>
             <div className="fld">
+              <label>Nome do botão do link (opcional)</label>
+              <input type="text" value={f.linkTexto} maxLength={30} placeholder="Ex.: Entrar na call, Acessar a aula, Ver o material" onChange={(e) => set("linkTexto", e.target.value)} />
+              <p className="dica">É o texto do botão que o aluno vê. Se deixar vazio, aparece “Abrir link”. Só aparece se você colocou o link acima.</p>
+            </div>
+            <div className="fld">
               <label>Descrição (opcional)</label>
               <textarea className="area-grande" value={f.descricao} maxLength={1500} placeholder="Sobre o que vai ser, o que levar, quem participa…" onChange={(e) => set("descricao", e.target.value)} />
             </div>
@@ -147,7 +152,7 @@ function CartaoEvento({ e, admin, aoEditar }: { e: EventoCli; admin: boolean; ao
         <h4>{e.titulo}</h4>
         {e.descricao && <p>{e.descricao}</p>}
         <div className="cal-acoes">
-          {e.link && <a className="btn primary mini" href={e.link} target="_blank" rel="noopener noreferrer">Entrar na call</a>}
+          {e.link && <a className="btn primary mini" href={e.link} target="_blank" rel="noopener noreferrer">{e.linkTexto || "Abrir link"}</a>}
           {e.postId && <a className="btn mini" href={`/painel/novidades/${e.postId}`}>Ver postagem</a>}
           <a className="btn mini" href={linkGoogle(e)} target="_blank" rel="noopener noreferrer">+ Google Agenda</a>
           <button type="button" className="btn mini" onClick={() => baixarIcs(e)}>⬇ Outro calendário (.ics)</button>
@@ -241,6 +246,19 @@ export default function CalendarioView({ eventos, admin, titulo }: { eventos: Ev
     setAgora(Date.now());
     // no celular a lista é a vista mais confortável
     if (window.matchMedia("(max-width: 640px)").matches) setVista("lista");
+    // vindo de uma postagem ou notificação (?evento=ID): vai para o mês do evento e abre os detalhes
+    try {
+      const alvo = new URLSearchParams(window.location.search).get("evento");
+      const e = alvo ? eventos.find((x) => x.id === alvo) : undefined;
+      if (e) {
+        setVista("mes");
+        setRef(diaDe(e.inicio));
+        setDia(diaDe(e.inicio));
+        setAberto(e);
+      }
+    } catch {
+      // sem o parâmetro: mostra o calendário normal
+    }
     const t = setInterval(() => setAgora(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
@@ -277,8 +295,8 @@ export default function CalendarioView({ eventos, admin, titulo }: { eventos: Ev
     }
   }
 
-  const novo = (dataInicial?: string): Form => ({ titulo: "", descricao: "", dia: dataInicial ?? hojeStr, hora: "20:00", horaFim: "", link: "", lembretes: [60], notificar: true });
-  const editar = (e: EventoCli): Form => ({ id: e.id, titulo: e.titulo, descricao: e.descricao, dia: diaDe(e.inicio), hora: horaDe(e.inicio), horaFim: e.fim ? horaDe(e.fim) : "", link: e.link ?? "", lembretes: [], notificar: false });
+  const novo = (dataInicial?: string): Form => ({ titulo: "", descricao: "", dia: dataInicial ?? hojeStr, hora: "20:00", horaFim: "", link: "", linkTexto: "", lembretes: [60], notificar: true });
+  const editar = (e: EventoCli): Form => ({ id: e.id, titulo: e.titulo, descricao: e.descricao, dia: diaDe(e.inicio), hora: horaDe(e.inicio), horaFim: e.fim ? horaDe(e.fim) : "", link: e.link ?? "", linkTexto: e.linkTexto ?? "", lembretes: [], notificar: false });
   const abrirEditar = (e: EventoCli) => {
     setAberto(null);
     setForm(editar(e));

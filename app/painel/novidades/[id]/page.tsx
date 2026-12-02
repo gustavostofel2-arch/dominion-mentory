@@ -6,6 +6,7 @@ import Comentarios from "../../../_components/Comentarios";
 import Rodape from "../../../_components/Rodape";
 import { sessaoLogada, eAdminAgora } from "@/lib/admin";
 import { lerComentarios, lerPost } from "@/lib/feed";
+import { listarEventos } from "@/lib/eventos";
 
 export const metadata = { title: "Novidades | Dominion Mentory", robots: { index: false } };
 
@@ -14,7 +15,7 @@ export default async function PaginaPost({ params }: { params: Promise<{ id: str
   const s = await sessaoLogada();
   const email = s?.email ?? null;
   const admin = email ? await eAdminAgora(email) : false;
-  const [post, comentarios] = await Promise.all([lerPost(id, email, admin), lerComentarios(id)]);
+  const [post, comentarios, eventos] = await Promise.all([lerPost(id, email, admin), lerComentarios(id), listarEventos()]);
   if (!post) notFound();
 
   return (
@@ -23,7 +24,7 @@ export default async function PaginaPost({ params }: { params: Promise<{ id: str
         <div className="wrap" style={{ paddingTop: 28 }}>
           <Link className="voltar-l" href="/painel/novidades">← Voltar para Novidades</Link>
           {!post.publicado && <div className="nota">Rascunho: só admins estão vendo esta postagem.</div>}
-          <PostCard post={post} completo admin={admin} />
+          <PostCard post={post} completo admin={admin} evento={eventos.find((e) => e.postId === id)} />
 
           <section id="comentarios" className="coments">
             <h2>{comentarios.length} {comentarios.length === 1 ? "comentário" : "comentários"}</h2>

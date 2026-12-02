@@ -11,6 +11,7 @@ export type DadosEvento = {
   inicio: string; // ISO
   fim: string | null;
   link: string | null;
+  linkTexto?: string | null;
   postId?: string | null;
   autor: string;
 };
@@ -26,20 +27,29 @@ export function limparCalendario() {
 /** Cria ou atualiza um evento (por id, ou pela postagem de origem). Devolve o id. */
 export async function gravarEvento(e: DadosEvento): Promise<string> {
   const db = supabaseAdmin();
-  const campos = { titulo: e.titulo, descricao: e.descricao, inicio: e.inicio, fim: e.fim, link: e.link };
+  const campos: Record<string, unknown> = { titulo: e.titulo, descricao: e.descricao, inicio: e.inicio, fim: e.fim, link: e.link, link_texto: e.link ? e.linkTexto || null : null };
   let id = e.id;
   if (!id && e.postId) {
     const { data } = await db.from("eventos").select("id").eq("post_id", e.postId).maybeSingle();
     id = (data as { id: string } | null)?.id;
   }
+  // etapa 11 ainda não rodou no banco: grava sem o nome do botão
+  const semTexto = () => {
+    const { link_texto: _x, ...resto } = campos;
+    void _x;
+    return resto;
+  };
   if (id) {
-    const { error } = await db.from("eventos").update(campos).eq("id", id);
-    if (error) throw new Error(error.message);
+    let r = await db.from("eventos").update(campos).eq("id", id);
+    if (r.error && /link_texto/i.test(r.error.message)) r = await db.from("eventos").update(semTexto()).eq("id", id);
+    if (r.error) throw new Error(r.error.message);
     return id;
   }
-  const { data, error } = await db.from("eventos").insert({ ...campos, post_id: e.postId ?? null, autor_email: e.autor }).select("id").single();
-  if (error || !data) throw new Error(error?.message ?? "falha ao criar evento");
-  return (data as { id: string }).id;
+  const nova = { post_id: e.postId ?? null, autor_email: e.autor };
+  let r = await db.from("eventos").insert({ ...campos, ...nova }).select("id").single();
+  if (r.error && /link_texto/i.test(r.error.message)) r = await db.from("eventos").insert({ ...semTexto(), ...nova }).select("id").single();
+  if (r.error || !r.data) throw new Error(r.error?.message ?? "falha ao criar evento");
+  return (r.data as { id: string }).id;
 }
 
 /** Cancela os lembretes ainda pendentes deste evento. */
@@ -67,7 +77,7 @@ export async function criarLembrete(eventoId: string, titulo: string, inicio: st
     tipo: "notificacao",
     titulo: `⏰ Começa ${rotuloEm(minutosAntes)}: ${titulo}`.slice(0, 120),
     texto: `Às ${hora}. Toque para ver no calendário.`.slice(0, 180),
-    link: "/painel/calendario",
+    link: `/painel/calendario?evento=${eventoId}`,
     enviar_em: quando.toISOString(),
     opcoes: { evento_id: eventoId },
     autor_email: autor,

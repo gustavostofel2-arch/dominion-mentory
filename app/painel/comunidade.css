@@ -733,3 +733,14 @@ button.cal-mais{background:none;border:0;color:var(--muted);text-align:left;curs
 .lemb-chips button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .lemb-outro{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lemb-outro input{width:190px;font:500 .85rem var(--body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+
+/* mini agenda dentro da postagem */
+.post-agenda{margin:16px 0 4px}
+.pa-cab{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.pa-cab span{font:600 .68rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.pa-cab::after{content:"";flex:1;height:1px;background:var(--line)}
+.pa-corpo{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;background:linear-gradient(160deg,rgba(255,170,40,.10),var(--surface-2));border:1px solid #4a3512;border-radius:14px;padding:12px 14px}
+.pa-quando{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pa-quando b{font:700 .98rem var(--display)}
+.pa-quando small{color:var(--muted);font-size:.78rem}
+.pa-acoes{display:flex;gap:8px;flex-wrap:wrap}

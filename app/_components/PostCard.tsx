@@ -3,8 +3,10 @@ import { renderConteudo, textoPuro } from "@/lib/doc";
 import { formatarData, PROPORCAO, type Post } from "@/lib/feed";
 import CurtirBotao from "./CurtirBotao";
 import PostMenu from "./PostMenu";
+import AgendaDoPost from "./AgendaDoPost";
+import type { Evento } from "@/lib/eventos";
 
-export default function PostCard({ post, completo = false, admin = false }: { post: Post; completo?: boolean; admin?: boolean }) {
+export default function PostCard({ post, completo = false, admin = false, evento }: { post: Post; completo?: boolean; admin?: boolean; evento?: Evento }) {
   const href = `/painel/novidades/${post.id}`;
   const nome = post.autorNome ?? "Dominion Mentory";
   const inicial = nome.trim().charAt(0).toUpperCase();
@@ -58,6 +60,8 @@ export default function PostCard({ post, completo = false, admin = false }: { po
       )}
 
       {post.corpo && <div className={`ptexto${completo ? "" : " clamp"}`}>{renderConteudo(post.corpo)}</div>}
+
+      {evento && <AgendaDoPost evento={evento} />}
 
       <div className="pf">
         <CurtirBotao postId={post.id} curtidas={post.curtidas} euCurti={post.euCurti} />
