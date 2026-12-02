@@ -9,10 +9,11 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { apagarImagem, enviarImagem } from "@/lib/storage";
 import { conteudoVazio, limparDoc, textoPuro } from "@/lib/doc";
 import { urlSegura } from "@/lib/blocos";
-import { notificarTodos } from "@/lib/notificar";
+import { limitePushDia, notificarTodos } from "@/lib/notificar";
 import { lerQuando, processarAgenda, sincronizarAvisoDoPost } from "@/lib/agenda";
 import { extrairEmails } from "@/lib/lastlink";
 import { paraIso } from "@/lib/eventos";
+import { limparLembretes } from "@/lib/lembretes";
 import { cancelarLembretes, criarLembrete, gravarEvento, limparCalendario } from "@/lib/eventos-admin";
 import { emitir, type EventoTR } from "@/lib/tempo-real";
 
@@ -48,6 +49,7 @@ async function avisarComunidade(
     if (!r.ok) return " Não consegui enviar a notificação.";
     emitirDepois({ t: "notificacao" });
     if (r.semPush) return " Notificação enviada no sino (o push ainda não está configurado).";
+    if (r.limiteDia) return " Notificação só no sino: o limite diário de push foi atingido.";
     return ` Notificação enviada no sino e por push para ${r.push} aparelho(s).`;
   } catch {
     return " A notificação não pôde ser enviada agora.";
@@ -556,10 +558,11 @@ async function sincronizarCalendario(form: FormData, postId: string, titulo: str
     const link = linkBruto ? urlOk(linkBruto) : null;
     const id = await gravarEvento({ titulo, descricao: textoPuro(corpo).slice(0, 600), inicio, fim, link, postId, autor: email });
     await cancelarLembretes(id);
-    const minutos = Number(txt(form, "cal_lembrete", 5)) || 0;
-    const lembrou = minutos ? await criarLembrete(id, titulo, inicio, minutos, email) : false;
+    const minutos = limparLembretes(form.getAll("cal_lembrete"));
+    let feitos = 0;
+    for (const m of minutos) if (await criarLembrete(id, titulo, inicio, m, email)) feitos++;
     limparCalendario();
-    return " Marcado no calendário." + (lembrou ? " Lembrete agendado." : "");
+    return " Marcado no calendário." + (feitos ? ` ${feitos} lembrete(s) agendado(s).` : "");
   } catch (e) {
     const m = (e as { message?: string })?.message ?? "";
     return /does not exist|schema cache|relation/i.test(m) ? " (O calendário ainda não existe no Supabase: rode a etapa 10.)" : " (Não consegui marcar no calendário.)";
@@ -756,7 +759,9 @@ export async function enviarComunicado(form: FormData) {
     emitirDepois({ t: "notificacao" });
     msg = r.semPush
       ? "Notificação enviada no sino (o push ainda não está configurado)."
-      : r.erroPush
+      : r.limiteDia
+        ? `Notificação enviada no sino, mas o push NÃO saiu: o limite de ${limitePushDia()} envios por dia foi atingido (ele evita gasto e excesso de notificação).`
+        : r.erroPush
         ? `Notificação enviada no sino, mas o push falhou: ${r.erroPush}. Confira as chaves VAPID na Vercel.`
         : `Notificação enviada no sino e por push para ${r.push} aparelho(s).${r.falhas ? ` (${r.falhas} falharam)` : ""}`;
   } catch (e) {

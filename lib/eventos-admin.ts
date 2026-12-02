@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { notificarTodos } from "@/lib/notificar";
+import { rotuloEm } from "@/lib/lembretes";
 
 export type DadosEvento = {
   id?: string;
@@ -54,8 +55,6 @@ export async function cancelarLembretes(eventoId: string) {
   }
 }
 
-const ROTULO_ANTES: Record<number, string> = { 15: "em 15 minutos", 60: "em 1 hora", 180: "em 3 horas", 1440: "amanhã" };
-
 /** Agenda um aviso de lembrete (sino + push) antes do evento. Devolve false se o horário já passou. */
 export async function criarLembrete(eventoId: string, titulo: string, inicio: string, minutosAntes: number, autor: string): Promise<boolean> {
   if (!minutosAntes) return false;
@@ -64,7 +63,7 @@ export async function criarLembrete(eventoId: string, titulo: string, inicio: st
   const hora = new Date(inicio).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
   const { error } = await supabaseAdmin().from("agenda").insert({
     tipo: "notificacao",
-    titulo: `⏰ ${ROTULO_ANTES[minutosAntes] ? "Começa " + ROTULO_ANTES[minutosAntes] : "Lembrete"}: ${titulo}`.slice(0, 120),
+    titulo: `⏰ Começa ${rotuloEm(minutosAntes)}: ${titulo}`.slice(0, 120),
     texto: `Às ${hora}. Toque para ver no calendário.`.slice(0, 180),
     link: "/painel/calendario",
     enviar_em: quando.toISOString(),

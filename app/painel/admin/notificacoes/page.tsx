@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { listarNotificacoes, pushConfigurado } from "@/lib/notificar";
+import { enviosHoje, limitePushDia, listarNotificacoes, pushConfigurado } from "@/lib/notificar";
 import { tempoRelativo } from "@/lib/tempo";
 import Link from "next/link";
 import { enviarComunicado } from "../actions";
@@ -33,7 +33,8 @@ const ROTULO = { aviso: "Aviso", post: "Postagem", manual: "Comunicado" } as con
 export default async function AdminNotificacoes() {
   // as mensagens (?ok= / ?erro=) são lidas no navegador pelo MensagemAdmin; a página não depende da URL
   const searchParams = Promise.resolve({} as { ok?: string; erro?: string });
-  const [{ ok, erro }, lista, aparelhos] = await Promise.all([searchParams, listarNotificacoes(30), contarAparelhos()]);
+  const [{ ok, erro }, lista, aparelhos, hoje] = await Promise.all([searchParams, listarNotificacoes(30), contarAparelhos(), enviosHoje()]);
+  const limite = limitePushDia();
   const nums = await contagens(lista.map((n) => n.id));
   const push = pushConfigurado();
 
@@ -46,6 +47,7 @@ export default async function AdminNotificacoes() {
         <div className="stat"><b>{aparelhos}</b><span>aparelhos com push ativo</span></div>
         <div className="stat"><b>{lista.length}</b><span>notificações recentes</span></div>
         <div className="stat"><b>{push ? "Ligado" : "Desligado"}</b><span>envio de push</span></div>
+        <div className="stat"><b style={hoje >= limite ? { color: "var(--warn)" } : undefined}>{hoje} / {limite}</b><span>envios de hoje (limite do dia)</span></div>
       </div>
 
       {!push && (

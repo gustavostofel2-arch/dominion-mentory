@@ -95,7 +95,25 @@ export async function marcarLidas(email: string, revalidar = false) {
   }
 }
 
-export type Resultado = { ok: boolean; push: number; falhas: number; semPush?: boolean; erro?: string; erroPush?: string };
+export type Resultado = { ok: boolean; push: number; falhas: number; semPush?: boolean; erro?: string; erroPush?: string; limiteDia?: boolean };
+
+/** Teto de envios de push por dia (cada envio vai para todos os aparelhos). Ajustável na Vercel com PUSH_LIMITE_DIA. */
+export function limitePushDia(): number {
+  const n = Number(process.env.PUSH_LIMITE_DIA);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 15;
+}
+
+/** Quantas notificações já foram enviadas hoje (dia de Brasília). */
+export async function enviosHoje(): Promise<number> {
+  try {
+    const agoraBR = new Date(Date.now() - 3 * 3600_000);
+    const inicioDia = new Date(Date.UTC(agoraBR.getUTCFullYear(), agoraBR.getUTCMonth(), agoraBR.getUTCDate(), 3, 0, 0)).toISOString();
+    const { count } = await supabaseAdmin().from("notificacoes").select("id", { count: "exact", head: true }).gte("criado_em", inicioDia);
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 /** Cria a notificação para toda a comunidade (sino) e dispara o push para quem ativou. */
 export async function notificarTodos(n: {
@@ -126,6 +144,9 @@ export async function notificarTodos(n: {
   const id = (data as { id: string }).id;
 
   if (!pushConfigurado()) return { ok: true, push: 0, falhas: 0, semPush: true };
+
+  // trava de segurança: passou do teto diário, a notificação fica só no sino (não gasta envios nem enche o celular dos alunos)
+  if ((await enviosHoje()) > limitePushDia()) return { ok: true, push: 0, falhas: 0, limiteDia: true };
 
   // a notificação do sino já foi criada; um problema no push não pode derrubar o envio nem esconder o motivo
   try {

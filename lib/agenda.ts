@@ -99,6 +99,7 @@ async function executar(item: ItemAgenda): Promise<Saida> {
     if (!r.ok) return { ok: false, resultado: "", erro: r.erro ?? "Não consegui criar a notificação." };
     await emitir({ t: "notificacao" });
     if (r.semPush) return { ok: true, resultado: "Enviada no sino (push não configurado)." };
+    if (r.limiteDia) return { ok: true, resultado: "Enviada só no sino.", erro: "Push não enviado: limite diário atingido." };
     if (r.erroPush) return { ok: true, resultado: "Enviada no sino.", erro: `Push falhou: ${r.erroPush}` };
     return { ok: true, resultado: `Enviada no sino e por push para ${r.push} aparelho(s)${r.falhas ? `, ${r.falhas} falharam` : ""}.` };
   }

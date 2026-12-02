@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { eventoDoPost } from "../painel/calendario/actions";
+import SeletorLembretes from "./SeletorLembretes";
 import EditorTexto from "./EditorTexto";
 import UploadImagem from "./UploadImagem";
 import CampoEmoji from "./CampoEmoji";
@@ -40,7 +41,7 @@ export default function CamposPost({
   opcoes?: OpcaoDestino[];
 }) {
   // Marcar no calendário (edição: carrega o evento que já existe para esta postagem)
-  const [cal, setCal] = useState({ marcar: false, dia: "", hora: "20:00", horaFim: "", link: "", lembrete: "60" });
+  const [cal, setCal] = useState({ marcar: false, dia: "", hora: "20:00", horaFim: "", link: "", lembretes: [60] as number[] });
   const [calPronto, setCalPronto] = useState(!post);
   useEffect(() => {
     if (!post) return;
@@ -48,7 +49,7 @@ export default function CamposPost({
     eventoDoPost(post.id)
       .then((e) => {
         if (!vivo) return;
-        if (e) setCal({ marcar: true, dia: e.dia, hora: e.hora, horaFim: e.horaFim, link: e.link, lembrete: "0" });
+        if (e) setCal({ marcar: true, dia: e.dia, hora: e.hora, horaFim: e.horaFim, link: e.link, lembretes: [] });
         setCalPronto(true);
       })
       .catch(() => vivo && setCalPronto(false));
@@ -56,7 +57,7 @@ export default function CamposPost({
       vivo = false;
     };
   }, [post]);
-  const setC = (campo: string, v: string | boolean) => setCal((c) => ({ ...c, [campo]: v }));
+  const setC = (campo: string, v: string | boolean | number[]) => setCal((c) => ({ ...c, [campo]: v }));
 
   const fixo = destino ?? (opcoes ? undefined : post?.paginaSlug ?? "novidades");
   const inicial = post?.paginaSlug ?? opcoes?.[0]?.slug ?? "novidades";
@@ -161,15 +162,9 @@ export default function CamposPost({
               <label>Link da call (opcional)</label>
               <input type="text" name="cal_link" inputMode="url" value={cal.link} placeholder="Link do Meet, Zoom…" onChange={(e) => setC("link", e.target.value)} />
             </div>
-            <div className="fld">
-              <label>Lembrete antes</label>
-              <select name="cal_lembrete" value={cal.lembrete} onChange={(e) => setC("lembrete", e.target.value)}>
-                <option value="0">Sem lembrete</option>
-                <option value="15">15 minutos antes</option>
-                <option value="60">1 hora antes</option>
-                <option value="180">3 horas antes</option>
-                <option value="1440">1 dia antes</option>
-              </select>
+            <div className="fld full">
+              <label>Lembretes antes do evento</label>
+              <SeletorLembretes nome="cal_lembrete" valor={cal.lembretes} aoMudar={(v) => setC("lembretes", v)} />
             </div>
             <p className="dica full">Para avisar todo mundo agora, marque também “Notificar toda a comunidade” abaixo.</p>
           </div>

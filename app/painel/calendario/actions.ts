@@ -4,6 +4,7 @@ import { exigirAdmin } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { urlSegura } from "@/lib/blocos";
 import { paraIso } from "@/lib/eventos";
+import { limparLembretes } from "@/lib/lembretes";
 import { avisarEvento, cancelarLembretes, criarLembrete, gravarEvento, limparCalendario } from "@/lib/eventos-admin";
 
 export type EntradaEvento = {
@@ -15,7 +16,7 @@ export type EntradaEvento = {
   horaFim?: string;
   link: string;
   notificar: boolean;
-  lembrete: string; // minutos antes: "0" | "15" | "60" | "180" | "1440"
+  lembretes: number[]; // minutos antes do início (até 4)
 };
 
 type Resp = { ok: true; aviso?: string } | { ok: false; erro: string };
@@ -41,8 +42,13 @@ export async function salvarEvento(e: EntradaEvento): Promise<Resp> {
     const eventoId = await gravarEvento({ id, titulo, descricao: String(e.descricao ?? "").trim().slice(0, 1500), inicio, fim, link: link || null, autor: email });
     await cancelarLembretes(eventoId); // se mudou o horário, os lembretes antigos não valem mais
     let aviso = "";
-    const minutos = Number(e.lembrete) || 0;
-    if (minutos) aviso = (await criarLembrete(eventoId, titulo, inicio, minutos, email)) ? " Lembrete agendado." : " (O horário do lembrete já passou, então não foi agendado.)";
+    const minutos = limparLembretes(e.lembretes);
+    if (minutos.length) {
+      let feitos = 0;
+      for (const m of minutos) if (await criarLembrete(eventoId, titulo, inicio, m, email)) feitos++;
+      aviso = feitos ? ` ${feitos} lembrete(s) agendado(s).` : "";
+      if (feitos < minutos.length) aviso += ` (${minutos.length - feitos} já passou do horário e não foi agendado.)`;
+    }
     if (e.notificar) {
       await avisarEvento(titulo, inicio, email);
       aviso = " Comunidade avisada." + aviso;

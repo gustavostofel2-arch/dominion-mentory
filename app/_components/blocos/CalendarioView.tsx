@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { excluirEvento, salvarEvento } from "../../painel/calendario/actions";
 import { mostrarToast } from "@/lib/toast";
+import SeletorLembretes from "../SeletorLembretes";
 
 export type EventoCli = { id: string; titulo: string; descricao: string; inicio: string; fim: string | null; link: string | null; postId: string | null };
 
@@ -43,7 +44,7 @@ function baixarIcs(e: EventoCli) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-type Form = { id?: string; titulo: string; descricao: string; dia: string; hora: string; horaFim: string; link: string; lembrete: string; notificar: boolean };
+type Form = { id?: string; titulo: string; descricao: string; dia: string; hora: string; horaFim: string; link: string; lembretes: number[]; notificar: boolean };
 
 function FormEvento({ inicial, aoFechar }: { inicial: Form; aoFechar: () => void }) {
   const router = useRouter();
@@ -111,15 +112,9 @@ function FormEvento({ inicial, aoFechar }: { inicial: Form; aoFechar: () => void
               <textarea className="area-grande" value={f.descricao} maxLength={1500} placeholder="Sobre o que vai ser, o que levar, quem participa…" onChange={(e) => set("descricao", e.target.value)} />
             </div>
             <div className="fld">
-              <label>Lembrete antes do evento</label>
-              <select value={f.lembrete} onChange={(e) => set("lembrete", e.target.value)}>
-                <option value="0">Sem lembrete</option>
-                <option value="15">15 minutos antes</option>
-                <option value="60">1 hora antes</option>
-                <option value="180">3 horas antes</option>
-                <option value="1440">1 dia antes</option>
-              </select>
-              <p className="dica">O lembrete sai sozinho para toda a comunidade (sino e push) no horário certo.</p>
+              <label>Lembretes antes do evento</label>
+              <SeletorLembretes valor={f.lembretes} aoMudar={(v) => set("lembretes", v)} />
+              <p className="dica">Marque quantos quiser (até 4). Cada um sai sozinho para toda a comunidade (sino e push) no horário certo. Ao editar um evento, escolha os lembretes de novo.</p>
             </div>
             <label className="chk notificar">
               <input type="checkbox" checked={f.notificar} onChange={(e) => set("notificar", e.target.checked)} />
@@ -282,8 +277,8 @@ export default function CalendarioView({ eventos, admin, titulo }: { eventos: Ev
     }
   }
 
-  const novo = (dataInicial?: string): Form => ({ titulo: "", descricao: "", dia: dataInicial ?? hojeStr, hora: "20:00", horaFim: "", link: "", lembrete: "60", notificar: true });
-  const editar = (e: EventoCli): Form => ({ id: e.id, titulo: e.titulo, descricao: e.descricao, dia: diaDe(e.inicio), hora: horaDe(e.inicio), horaFim: e.fim ? horaDe(e.fim) : "", link: e.link ?? "", lembrete: "0", notificar: false });
+  const novo = (dataInicial?: string): Form => ({ titulo: "", descricao: "", dia: dataInicial ?? hojeStr, hora: "20:00", horaFim: "", link: "", lembretes: [60], notificar: true });
+  const editar = (e: EventoCli): Form => ({ id: e.id, titulo: e.titulo, descricao: e.descricao, dia: diaDe(e.inicio), hora: horaDe(e.inicio), horaFim: e.fim ? horaDe(e.fim) : "", link: e.link ?? "", lembretes: [], notificar: false });
   const abrirEditar = (e: EventoCli) => {
     setAberto(null);
     setForm(editar(e));

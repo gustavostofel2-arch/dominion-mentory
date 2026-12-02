@@ -725,3 +725,11 @@ button.cal-mais{background:none;border:0;color:var(--muted);text-align:left;curs
 @media (max-width:900px){.cs-cab,.cs-corpo{grid-template-columns:40px repeat(7,minmax(0,1fr))}.cs-ev{font-size:.62rem;padding:2px 3px}}
 
 .cs-horas span:first-child{transform:none;top:2px !important}
+
+/* seletor de lembretes */
+.lemb{display:grid;gap:8px}
+.lemb-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lemb-chips button{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 12px;font:500 .8rem var(--body);cursor:pointer}
+.lemb-chips button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.lemb-outro{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lemb-outro input{width:190px;font:500 .85rem var(--body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
