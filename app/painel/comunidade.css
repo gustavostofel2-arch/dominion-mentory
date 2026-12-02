@@ -692,3 +692,36 @@ a.notif-item:hover{background:var(--surface-2)}
   .cal-card{grid-template-columns:1fr}
   .cal-hora{flex-direction:row;gap:8px;width:fit-content;padding:6px 12px}
 }
+
+/* calendário estilo Google Agenda: vistas, semana */
+.cal-acoes-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cal-vistas{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cal-vistas button{background:var(--surface);color:var(--muted);border:0;padding:7px 14px;font:600 .8rem var(--body);cursor:pointer}
+.cal-vistas button+button{border-left:1px solid var(--line)}
+.cal-vistas button.on{background:var(--accent-soft);color:var(--accent)}
+.cal-dia{cursor:default}
+.cal-dia .cal-n{background:none;border:0;color:inherit;cursor:pointer;border-radius:999px}
+.cal-dia.hoje .cal-n{background:var(--accent);color:#1a1000}
+button.cal-ev{border:0;text-align:left;cursor:pointer;width:100%}
+button.cal-ev:hover{background:rgba(255,170,40,.26)}
+button.cal-mais{background:none;border:0;color:var(--muted);text-align:left;cursor:pointer;padding:0 2px}
+.cal-semana{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.cs-cab{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.cs-cab-dia{text-align:center;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cs-cab-dia small{font:500 .68rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cs-cab-dia b{font:700 1.15rem var(--display);width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.cs-cab-dia.hoje b{background:var(--accent);color:#1a1000}
+.cs-corpo{position:relative;display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));overflow:hidden}
+.cs-horas{position:relative}
+.cs-horas span{position:absolute;right:6px;transform:translateY(-50%);font:500 .66rem var(--mono);color:var(--muted)}
+.cs-col{position:relative;border-left:1px solid var(--line)}
+.cs-col.hoje{background:rgba(255,170,40,.04)}
+.cs-linha{position:absolute;left:0;right:0;border-top:1px solid var(--line);opacity:.6;pointer-events:none}
+.cs-agora{position:absolute;left:0;right:0;border-top:2px solid #ff5a4d;z-index:3;pointer-events:none}
+.cs-ev{position:absolute;z-index:2;overflow:hidden;text-align:left;padding:3px 6px;background:rgba(255,170,40,.22);border:1px solid #7a5a1c;border-left:3px solid var(--accent);border-radius:6px;color:#ffe3b3;font:500 .72rem/1.25 var(--body);cursor:pointer}
+.cs-ev:hover{background:rgba(255,170,40,.34)}
+.cs-ev b{color:var(--accent)}
+.cal-agenda{display:grid;gap:6px}
+@media (max-width:900px){.cs-cab,.cs-corpo{grid-template-columns:40px repeat(7,minmax(0,1fr))}.cs-ev{font-size:.62rem;padding:2px 3px}}
+
+.cs-horas span:first-child{transform:none;top:2px !important}
