@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { eventoDoPost } from "../painel/calendario/actions";
 import EditorTexto from "./EditorTexto";
 import UploadImagem from "./UploadImagem";
 import CampoEmoji from "./CampoEmoji";
@@ -38,6 +39,25 @@ export default function CamposPost({
   destino?: string;
   opcoes?: OpcaoDestino[];
 }) {
+  // Marcar no calendário (edição: carrega o evento que já existe para esta postagem)
+  const [cal, setCal] = useState({ marcar: false, dia: "", hora: "20:00", horaFim: "", link: "", lembrete: "60" });
+  const [calPronto, setCalPronto] = useState(!post);
+  useEffect(() => {
+    if (!post) return;
+    let vivo = true;
+    eventoDoPost(post.id)
+      .then((e) => {
+        if (!vivo) return;
+        if (e) setCal({ marcar: true, dia: e.dia, hora: e.hora, horaFim: e.horaFim, link: e.link, lembrete: "0" });
+        setCalPronto(true);
+      })
+      .catch(() => vivo && setCalPronto(false));
+    return () => {
+      vivo = false;
+    };
+  }, [post]);
+  const setC = (campo: string, v: string | boolean) => setCal((c) => ({ ...c, [campo]: v }));
+
   const fixo = destino ?? (opcoes ? undefined : post?.paginaSlug ?? "novidades");
   const inicial = post?.paginaSlug ?? opcoes?.[0]?.slug ?? "novidades";
   const [virarAviso, setVirarAviso] = useState(!!post?.avisoTipo);
@@ -109,6 +129,49 @@ export default function CamposPost({
               </select>
             </div>
             <p className="dica full">A imagem da postagem vai junto no aviso: <b>Banner 16:9</b> aparece larga em cima do aviso; <b>quadrada</b> ou <b>retrato</b> aparece como miniatura ao lado do texto.</p>
+          </div>
+        )}
+      </fieldset>
+
+      <fieldset className="opcoes">
+        <legend>Marcar no calendário</legend>
+        {calPronto && <input type="hidden" name="cal_visto" value="1" />}
+        <label className="chk">
+          <input type="checkbox" name="cal_marcar" checked={cal.marcar} disabled={!calPronto} onChange={(e) => setC("marcar", e.target.checked)} />
+          <span>
+            <b>Marcar esta postagem no calendário</b>
+            <small>Ex.: “quinta tem call de tutoria”. Aparece na aba Calendário e cada aluno pode adicionar à própria agenda.</small>
+          </span>
+        </label>
+        {cal.marcar && (
+          <div className="fgrid">
+            <div className="fld">
+              <label>Dia</label>
+              <input type="date" name="cal_dia" required value={cal.dia} onChange={(e) => setC("dia", e.target.value)} />
+            </div>
+            <div className="fld">
+              <label>Início (Brasília)</label>
+              <input type="time" name="cal_hora" required value={cal.hora} onChange={(e) => setC("hora", e.target.value)} />
+            </div>
+            <div className="fld">
+              <label>Término (opcional)</label>
+              <input type="time" name="cal_hora_fim" value={cal.horaFim} onChange={(e) => setC("horaFim", e.target.value)} />
+            </div>
+            <div className="fld">
+              <label>Link da call (opcional)</label>
+              <input type="text" name="cal_link" inputMode="url" value={cal.link} placeholder="Link do Meet, Zoom…" onChange={(e) => setC("link", e.target.value)} />
+            </div>
+            <div className="fld">
+              <label>Lembrete antes</label>
+              <select name="cal_lembrete" value={cal.lembrete} onChange={(e) => setC("lembrete", e.target.value)}>
+                <option value="0">Sem lembrete</option>
+                <option value="15">15 minutos antes</option>
+                <option value="60">1 hora antes</option>
+                <option value="180">3 horas antes</option>
+                <option value="1440">1 dia antes</option>
+              </select>
+            </div>
+            <p className="dica full">Para avisar todo mundo agora, marque também “Notificar toda a comunidade” abaixo.</p>
           </div>
         )}
       </fieldset>

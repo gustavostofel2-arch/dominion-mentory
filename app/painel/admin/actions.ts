@@ -12,6 +12,8 @@ import { urlSegura } from "@/lib/blocos";
 import { notificarTodos } from "@/lib/notificar";
 import { lerQuando, processarAgenda, sincronizarAvisoDoPost } from "@/lib/agenda";
 import { extrairEmails } from "@/lib/lastlink";
+import { paraIso } from "@/lib/eventos";
+import { cancelarLembretes, criarLembrete, gravarEvento, limparCalendario } from "@/lib/eventos-admin";
 import { emitir, type EventoTR } from "@/lib/tempo-real";
 
 const FERRAMENTAS = "/painel/admin/ferramentas";
@@ -528,6 +530,42 @@ async function agendarPostagem(form: FormData, id: string, titulo: string, email
   return " Publicação agendada: acompanhe na aba Agenda.";
 }
 
+/** "Marcar no calendário" do formulário da postagem: cria/atualiza o evento, ou o remove se foi desmarcado. */
+async function sincronizarCalendario(form: FormData, postId: string, titulo: string, corpo: string, email: string): Promise<string> {
+  try {
+    const db = supabaseAdmin();
+    if (!marcado(form, "cal_marcar")) {
+      if (!form.has("cal_visto")) return ""; // o formulário ainda não tinha carregado o calendário: não mexe
+      const { data } = await db.from("eventos").select("id").eq("post_id", postId).maybeSingle();
+      const id = (data as { id: string } | null)?.id;
+      if (!id) return "";
+      await cancelarLembretes(id);
+      await db.from("eventos").delete().eq("id", id);
+      limparCalendario();
+      return " Evento tirado do calendário.";
+    }
+    const inicio = paraIso(txt(form, "cal_dia", 10), txt(form, "cal_hora", 5));
+    if (!inicio) return " (Calendário: escolha o dia e o horário, o evento não foi marcado.)";
+    let fim: string | null = null;
+    const horaFim = txt(form, "cal_hora_fim", 5);
+    if (horaFim) {
+      fim = paraIso(txt(form, "cal_dia", 10), horaFim);
+      if (!fim || new Date(fim) <= new Date(inicio)) fim = null;
+    }
+    const linkBruto = txt(form, "cal_link", 600);
+    const link = linkBruto ? urlOk(linkBruto) : null;
+    const id = await gravarEvento({ titulo, descricao: textoPuro(corpo).slice(0, 600), inicio, fim, link, postId, autor: email });
+    await cancelarLembretes(id);
+    const minutos = Number(txt(form, "cal_lembrete", 5)) || 0;
+    const lembrou = minutos ? await criarLembrete(id, titulo, inicio, minutos, email) : false;
+    limparCalendario();
+    return " Marcado no calendário." + (lembrou ? " Lembrete agendado." : "");
+  } catch (e) {
+    const m = (e as { message?: string })?.message ?? "";
+    return /does not exist|schema cache|relation/i.test(m) ? " (O calendário ainda não existe no Supabase: rode a etapa 10.)" : " (Não consegui marcar no calendário.)";
+  }
+}
+
 export async function criarPost(form: FormData) {
   const email = await exigirAdmin();
   const volta = retornoDe(form);
@@ -550,6 +588,7 @@ export async function criarPost(form: FormData) {
   } catch (e) {
     falhou(volta, e);
   }
+  const calMsg = await sincronizarCalendario(form, id, campos.titulo, campos.corpo, email);
   let agendada = "";
   if (agendando) {
     try {
@@ -567,7 +606,7 @@ export async function criarPost(form: FormData) {
       );
   limpar(volta);
   revalidatePath("/painel/novidades");
-  voltar(volta, "ok", (agendando ? "Postagem guardada." : campos.publicado ? "Postagem publicada." : "Rascunho salvo.") + extra);
+  voltar(volta, "ok", (agendando ? "Postagem guardada." : campos.publicado ? "Postagem publicada." : "Rascunho salvo.") + extra + calMsg);
 }
 
 export async function salvarPost(form: FormData) {
@@ -592,6 +631,7 @@ export async function salvarPost(form: FormData) {
   } catch (e) {
     falhou(volta, e);
   }
+  const calMsg = await sincronizarCalendario(form, id, campos.titulo, campos.corpo, email);
   let agendada = "";
   try {
     agendada = await agendarPostagem(form, id, campos.titulo, email, volta);
@@ -608,7 +648,7 @@ export async function salvarPost(form: FormData) {
   limpar(volta);
   revalidatePath("/painel/novidades");
   revalidatePath(`/painel/novidades/${id}`);
-  voltar(volta, "ok", "Postagem salva." + extra);
+  voltar(volta, "ok", "Postagem salva." + extra + calMsg);
 }
 
 /** Fixa ou desafixa no topo das Novidades (menu dos 3 pontinhos). */

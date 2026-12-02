@@ -33,6 +33,7 @@ export type TipoBloco =
   | "faq"
   | "cartoes"
   | "secoes"
+  | "calendario"
   | "botoes"
   | "ferramentas"
   | "feed"
@@ -213,6 +214,14 @@ export const BLOCOS: Record<TipoBloco, DefBloco> = {
       colunas: "3",
       secoes: [{ titulo: "Nova seção", itens: [{ icone: "grid", cor: "", etiqueta: "", titulo: "Novo cartão", texto: "", url: "", botao: "abrir", destaque: false }] }],
     },
+  },
+  calendario: {
+    tipo: "calendario",
+    nome: "Calendário",
+    descricao: "Calendário do mês com calls, aulas e datas importantes. Você marca os eventos direto nele (botão “Novo evento”); os alunos veem e adicionam à agenda deles.",
+    icone: "grid",
+    campos: [T("titulo", "Título (opcional)", { max: 120 })],
+    padrao: { titulo: "" },
   },
   botoes: {
     tipo: "botoes",

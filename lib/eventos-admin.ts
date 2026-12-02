@@ -1,0 +1,84 @@
+import "server-only";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { notificarTodos } from "@/lib/notificar";
+
+export type DadosEvento = {
+  id?: string;
+  titulo: string;
+  descricao: string;
+  inicio: string; // ISO
+  fim: string | null;
+  link: string | null;
+  postId?: string | null;
+  autor: string;
+};
+
+export const quandoBR = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+
+export function limparCalendario() {
+  revalidateTag("eventos");
+  revalidatePath("/painel", "layout");
+}
+
+/** Cria ou atualiza um evento (por id, ou pela postagem de origem). Devolve o id. */
+export async function gravarEvento(e: DadosEvento): Promise<string> {
+  const db = supabaseAdmin();
+  const campos = { titulo: e.titulo, descricao: e.descricao, inicio: e.inicio, fim: e.fim, link: e.link };
+  let id = e.id;
+  if (!id && e.postId) {
+    const { data } = await db.from("eventos").select("id").eq("post_id", e.postId).maybeSingle();
+    id = (data as { id: string } | null)?.id;
+  }
+  if (id) {
+    const { error } = await db.from("eventos").update(campos).eq("id", id);
+    if (error) throw new Error(error.message);
+    return id;
+  }
+  const { data, error } = await db.from("eventos").insert({ ...campos, post_id: e.postId ?? null, autor_email: e.autor }).select("id").single();
+  if (error || !data) throw new Error(error?.message ?? "falha ao criar evento");
+  return (data as { id: string }).id;
+}
+
+/** Cancela os lembretes ainda pendentes deste evento. */
+export async function cancelarLembretes(eventoId: string) {
+  try {
+    await supabaseAdmin()
+      .from("agenda")
+      .update({ status: "cancelada", concluido_em: new Date().toISOString(), resultado: "Evento mudou ou foi apagado." })
+      .eq("opcoes->>evento_id", eventoId)
+      .eq("status", "pendente");
+  } catch {
+    // sem a etapa 6, não há lembretes para cancelar
+  }
+}
+
+const ROTULO_ANTES: Record<number, string> = { 15: "em 15 minutos", 60: "em 1 hora", 180: "em 3 horas", 1440: "amanhã" };
+
+/** Agenda um aviso de lembrete (sino + push) antes do evento. Devolve false se o horário já passou. */
+export async function criarLembrete(eventoId: string, titulo: string, inicio: string, minutosAntes: number, autor: string): Promise<boolean> {
+  if (!minutosAntes) return false;
+  const quando = new Date(new Date(inicio).getTime() - minutosAntes * 60000);
+  if (quando.getTime() < Date.now() + 60_000) return false;
+  const hora = new Date(inicio).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  const { error } = await supabaseAdmin().from("agenda").insert({
+    tipo: "notificacao",
+    titulo: `⏰ ${ROTULO_ANTES[minutosAntes] ? "Começa " + ROTULO_ANTES[minutosAntes] : "Lembrete"}: ${titulo}`.slice(0, 120),
+    texto: `Às ${hora}. Toque para ver no calendário.`.slice(0, 180),
+    link: "/painel/calendario",
+    enviar_em: quando.toISOString(),
+    opcoes: { evento_id: eventoId },
+    autor_email: autor,
+  });
+  return !error;
+}
+
+/** Avisa a comunidade (sino + push) que há um evento novo. */
+export async function avisarEvento(titulo: string, inicio: string, autor: string, link = "/painel/calendario") {
+  try {
+    await notificarTodos({ tipo: "manual", titulo: `📅 ${titulo}`.slice(0, 120), texto: quandoBR(inicio).slice(0, 180), link, autorEmail: autor });
+  } catch {
+    // o aviso é um extra: o evento já foi salvo
+  }
+}

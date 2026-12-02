@@ -13,6 +13,8 @@ import GradeFerramentas from "../GradeFerramentas";
 import PostCard from "../PostCard";
 import NovaPostagem from "../NovaPostagem";
 import Corrida from "./Corrida";
+import CalendarioView from "./CalendarioView";
+import { listarEventos } from "@/lib/eventos";
 
 export type Ctx = { email: string | null; admin: boolean; slug?: string };
 
@@ -228,6 +230,11 @@ export default async function ConteudoBloco({ bloco, ctx }: { bloco: Bloco; ctx:
           </div>
         </section>
       );
+    }
+
+    case "calendario": {
+      const eventos = await listarEventos();
+      return <CalendarioView eventos={eventos} admin={ctx.admin} titulo={s(d.titulo)} />;
     }
 
     case "botoes": {
