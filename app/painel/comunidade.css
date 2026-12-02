@@ -644,3 +644,16 @@ a.notif-item:hover{background:var(--surface-2)}
 .adc-tabela td small{display:block;color:var(--muted);font-size:.74rem}
 .adc-sim{color:#3ddc84;font-weight:600}
 .adc-nao{color:var(--muted)}
+
+/* janelas de edição: nada passa da borda (texto longo ou link sem espaço não alarga a janela) */
+.modal-corpo,.campos-post,.campos-post .fld,.campos-post fieldset,.editor{min-width:0;max-width:100%;box-sizing:border-box}
+.modal{min-width:0}
+.campos-post fieldset{min-inline-size:0}
+.tiptap-area,.tiptap-area *{overflow-wrap:anywhere;word-break:break-word}
+.tiptap-area a{overflow-wrap:anywhere}
+.modal{overflow-x:clip}
+/* o cabeçalho colado no topo não deixa o conteúdo aparecer por cima dele */
+.modal-fundo{padding-top:0}
+.modal:not(.larga){border-radius:0 0 20px 20px}
+.modal-topo{border-radius:0}
+@media (max-width:640px){.modal:not(.larga){border-radius:0}}
