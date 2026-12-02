@@ -9,7 +9,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { apagarImagem, enviarImagem } from "@/lib/storage";
 import { conteudoVazio, limparDoc, textoPuro } from "@/lib/doc";
 import { urlSegura } from "@/lib/blocos";
-import { limitePushDia, notificarTodos } from "@/lib/notificar";
+import { notificarTodos } from "@/lib/notificar";
 import { lerQuando, processarAgenda, sincronizarAvisoDoPost } from "@/lib/agenda";
 import { extrairEmails } from "@/lib/lastlink";
 import { paraIso } from "@/lib/eventos";
@@ -49,7 +49,6 @@ async function avisarComunidade(
     if (!r.ok) return " Não consegui enviar a notificação.";
     emitirDepois({ t: "notificacao" });
     if (r.semPush) return " Notificação enviada no sino (o push ainda não está configurado).";
-    if (r.limiteDia) return " Notificação só no sino: o limite diário de push foi atingido.";
     return ` Notificação enviada no sino e por push para ${r.push} aparelho(s).`;
   } catch {
     return " A notificação não pôde ser enviada agora.";
@@ -759,9 +758,7 @@ export async function enviarComunicado(form: FormData) {
     emitirDepois({ t: "notificacao" });
     msg = r.semPush
       ? "Notificação enviada no sino (o push ainda não está configurado)."
-      : r.limiteDia
-        ? `Notificação enviada no sino, mas o push NÃO saiu: o limite de ${limitePushDia()} envios por dia foi atingido (ele evita gasto e excesso de notificação).`
-        : r.erroPush
+      : r.erroPush
         ? `Notificação enviada no sino, mas o push falhou: ${r.erroPush}. Confira as chaves VAPID na Vercel.`
         : `Notificação enviada no sino e por push para ${r.push} aparelho(s).${r.falhas ? ` (${r.falhas} falharam)` : ""}`;
   } catch (e) {

@@ -97,18 +97,31 @@ export async function marcarLidas(email: string, revalidar = false) {
 
 export type Resultado = { ok: boolean; push: number; falhas: number; semPush?: boolean; erro?: string; erroPush?: string; limiteDia?: boolean };
 
-/** Teto de envios de push por dia (cada envio vai para todos os aparelhos). Ajustável na Vercel com PUSH_LIMITE_DIA. */
-export function limitePushDia(): number {
-  const n = Number(process.env.PUSH_LIMITE_DIA);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 15;
+/** Teto de push por dia para o que é AGENDADO (agendamentos e lembretes). O que você envia na hora, clicando, não tem teto. Ajustável com PUSH_LIMITE_AGENDADOS. */
+export function limitePushAgendados(): number {
+  const n = Number(process.env.PUSH_LIMITE_AGENDADOS);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 20;
 }
 
-/** Quantas notificações já foram enviadas hoje (dia de Brasília). */
+const inicioDiaBR = () => {
+  const agoraBR = new Date(Date.now() - 3 * 3600_000);
+  return new Date(Date.UTC(agoraBR.getUTCFullYear(), agoraBR.getUTCMonth(), agoraBR.getUTCDate(), 3, 0, 0)).toISOString();
+};
+
+/** Quantas notificações já foram enviadas hoje (dia de Brasília), de qualquer tipo. */
 export async function enviosHoje(): Promise<number> {
   try {
-    const agoraBR = new Date(Date.now() - 3 * 3600_000);
-    const inicioDia = new Date(Date.UTC(agoraBR.getUTCFullYear(), agoraBR.getUTCMonth(), agoraBR.getUTCDate(), 3, 0, 0)).toISOString();
-    const { count } = await supabaseAdmin().from("notificacoes").select("id", { count: "exact", head: true }).gte("criado_em", inicioDia);
+    const { count } = await supabaseAdmin().from("notificacoes").select("id", { count: "exact", head: true }).gte("criado_em", inicioDiaBR());
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Quantos envios AGENDADOS já saíram hoje (cada item da Agenda enviado vale 1). */
+export async function agendadosHoje(): Promise<number> {
+  try {
+    const { count } = await supabaseAdmin().from("agenda").select("id", { count: "exact", head: true }).in("status", ["enviada", "enviando"]).gte("concluido_em", inicioDiaBR());
     return count ?? 0;
   } catch {
     return 0;
@@ -124,6 +137,8 @@ export async function notificarTodos(n: {
   imagemUrl?: string | null;
   refId?: string | null;
   autorEmail?: string | null;
+  /** Só sino, sem push (usado quando o teto diário de envios agendados foi atingido). */
+  semPush?: boolean;
 }): Promise<Resultado> {
   const db = supabaseAdmin();
   const texto = n.texto.slice(0, 180);
@@ -145,8 +160,8 @@ export async function notificarTodos(n: {
 
   if (!pushConfigurado()) return { ok: true, push: 0, falhas: 0, semPush: true };
 
-  // trava de segurança: passou do teto diário, a notificação fica só no sino (não gasta envios nem enche o celular dos alunos)
-  if ((await enviosHoje()) > limitePushDia()) return { ok: true, push: 0, falhas: 0, limiteDia: true };
+  // teto dos envios agendados: a notificação fica só no sino (não gasta envios nem enche o celular dos alunos)
+  if (n.semPush) return { ok: true, push: 0, falhas: 0, limiteDia: true };
 
   // a notificação do sino já foi criada; um problema no push não pode derrubar o envio nem esconder o motivo
   try {

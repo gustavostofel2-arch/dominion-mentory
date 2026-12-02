@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { notificarTodos } from "@/lib/notificar";
+import { agendadosHoje, limitePushAgendados, notificarTodos } from "@/lib/notificar";
 import { textoPuro } from "@/lib/doc";
 import { emitir } from "@/lib/tempo-real";
 
@@ -92,14 +92,14 @@ function limparCaches() {
 type Saida = { ok: boolean; resultado: string; erro?: string };
 
 /** Executa UM item da agenda (já reservado como "enviando"). */
-async function executar(item: ItemAgenda): Promise<Saida> {
+async function executar(item: ItemAgenda, semPush: boolean): Promise<Saida> {
   const db = supabaseAdmin();
   if (item.tipo === "notificacao") {
-    const r = await notificarTodos({ tipo: "manual", titulo: item.titulo, texto: item.texto, link: item.link ?? "/painel", autorEmail: null });
+    const r = await notificarTodos({ tipo: "manual", titulo: item.titulo, texto: item.texto, link: item.link ?? "/painel", autorEmail: null, semPush });
     if (!r.ok) return { ok: false, resultado: "", erro: r.erro ?? "Não consegui criar a notificação." };
     await emitir({ t: "notificacao" });
     if (r.semPush) return { ok: true, resultado: "Enviada no sino (push não configurado)." };
-    if (r.limiteDia) return { ok: true, resultado: "Enviada só no sino.", erro: "Push não enviado: limite diário atingido." };
+    if (r.limiteDia) return { ok: true, resultado: "Enviada só no sino.", erro: `Push não enviado: limite de ${limitePushAgendados()} envios agendados por dia atingido.` };
     if (r.erroPush) return { ok: true, resultado: "Enviada no sino.", erro: `Push falhou: ${r.erroPush}` };
     return { ok: true, resultado: `Enviada no sino e por push para ${r.push} aparelho(s)${r.falhas ? `, ${r.falhas} falharam` : ""}.` };
   }
@@ -133,9 +133,11 @@ async function executar(item: ItemAgenda): Promise<Saida> {
       imagemUrl: p.imagem_url,
       refId: p.id,
       autorEmail: null,
+      semPush,
     });
     if (!r.ok) erro = (erro ? erro + " " : "") + "Notificação falhou: " + (r.erro ?? "erro");
     else if (r.erroPush) erro = (erro ? erro + " " : "") + "Push falhou: " + r.erroPush;
+    else if (r.limiteDia) erro = (erro ? erro + " " : "") + `Push não enviado: limite de ${limitePushAgendados()} envios agendados por dia atingido.`;
     else partes.push(r.semPush ? "Notificada no sino." : `Notificada (push para ${r.push} aparelho(s)).`);
   }
   await emitir({ t: "post" });
@@ -154,6 +156,8 @@ export async function processarAgenda(somenteId?: string): Promise<{ processados
   let enviadas = 0;
   let falhas = 0;
   const ids = ((data ?? []) as { id: string }[]).map((x) => x.id);
+  const limite = limitePushAgendados();
+  let usados = ids.length ? await agendadosHoje() : 0;
   for (const id of ids) {
     // reserva a linha: se outra execução pegou antes, não volta nada e a gente pula
     const { data: linha } = await db.from("agenda").update({ status: "enviando" }).eq("id", id).eq("status", "pendente").select("*").maybeSingle();
@@ -161,7 +165,9 @@ export async function processarAgenda(somenteId?: string): Promise<{ processados
     const item = linha as ItemAgenda;
     let r: Saida;
     try {
-      r = await executar(item);
+      const bloqueado = usados >= limite; // passou do teto diário dos agendados: sai só no sino
+      if (!bloqueado) usados++;
+      r = await executar(item, bloqueado);
     } catch (e) {
       r = { ok: false, resultado: "", erro: (e as { message?: string })?.message ?? "erro inesperado" };
     }
