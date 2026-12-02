@@ -210,7 +210,7 @@ export default function GuiaCelular({ vapid }: { vapid: string | null }) {
             <div className="passo-c">
               <h3>Conheça o som da Dominion</h3>
               <p>
-                Com o app aberto, cada novidade toca o nosso “pika”. Com o app fechado, o som é o padrão do celular
+                Com o app aberto, cada novidade toca o nosso som de aviso. Com o app fechado, o som é o padrão do celular
                 (dá para trocar em <b>Configurações → Notificações → Dominion</b>).
               </p>
               <div className="acts" style={{ marginTop: 8 }}>

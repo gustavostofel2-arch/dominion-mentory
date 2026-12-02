@@ -1,5 +1,5 @@
 /**
- * Som da Dominion: um "pika" curto e animado, gerado na hora (sem arquivo de áudio).
+ * Som da Dominion: um somzinho curto e animado, gerado na hora (sem arquivo de áudio).
  * Toca dentro do app quando chega aviso, postagem ou notificação. (O som do celular com o app
  * fechado é do sistema e não dá para trocar pelo site.)
  */
@@ -52,7 +52,7 @@ function nota(c: AudioContext, quando: number, de: number, ate: number, dur: num
   osc.stop(quando + dur + 0.02);
 }
 
-/** "Pika-pika!": dois pulinhos agudos e um brilho no final. `forcar` ignora a chave liga/desliga (botão de teste). */
+/** Aviso sonoro: dois pulinhos agudos e um brilho no final. `forcar` ignora a chave liga/desliga (botão de teste). */
 export function tocarSom(forcar = false) {
   if (!forcar && !somLigado()) return;
   // realtime e push podem chegar juntos: toca uma vez só
