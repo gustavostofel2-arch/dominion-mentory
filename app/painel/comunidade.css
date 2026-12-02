@@ -628,3 +628,19 @@ a.notif-item:hover{background:var(--surface-2)}
 .sp-lado{display:flex;align-items:center;gap:10px}
 .sp-eng{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;width:30px;height:30px;font-size:1rem;line-height:1;cursor:pointer}
 .sp-eng:hover,.sp-eng.on{color:var(--accent);border-color:var(--accent)}
+
+/* adoção da comunidade (Admin → Acessos) */
+.stat .pct{font:500 .8rem var(--mono);color:var(--muted)}
+.adc-filtros{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+.adc-filtros button{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 .8rem var(--body);cursor:pointer}
+.adc-filtros button b{color:var(--accent);margin-left:4px}
+.adc-filtros button.on{border-color:var(--accent);background:var(--accent-soft)}
+.adc-barra{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.adc-barra input{flex:1;min-width:200px;font:500 .9rem var(--body);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.adc-rolagem{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:12px}
+.adc-tabela{width:100%;border-collapse:collapse;font-size:.85rem}
+.adc-tabela th{position:sticky;top:0;background:var(--surface);text-align:left;font:500 .68rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+.adc-tabela td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.adc-tabela td small{display:block;color:var(--muted);font-size:.74rem}
+.adc-sim{color:#3ddc84;font-weight:600}
+.adc-nao{color:var(--muted)}

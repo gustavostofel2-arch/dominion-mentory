@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import BarraProgresso from "../_components/BarraProgresso";
+import RegistrarApp from "../_components/RegistrarApp";
 import "./painel.css";
 import "./comunidade.css";
 import { sair } from "../login/actions";
@@ -82,6 +83,7 @@ export default async function PainelLayout({ children }: { children: React.React
   return (
     <div className="app">
       <BarraProgresso />
+      <RegistrarApp />
       <aside className="side">
         <Link className="brand" href="/painel" aria-label="Painel Dominion Mentory">
           <img className="lg" src="/img/logo.png" alt="Dominion Mentory" />

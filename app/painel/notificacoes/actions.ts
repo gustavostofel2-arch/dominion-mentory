@@ -40,3 +40,12 @@ export async function naoLidasAgora(): Promise<number> {
   const s = await sessaoLogada();
   return contarNaoLidas(s?.email ?? null);
 }
+
+/** A pessoa abriu o app instalado na tela de início: guarda a primeira vez (para o admin acompanhar a adoção). */
+export async function registrarAppInstalado(): Promise<{ ok: boolean }> {
+  const s = await sessaoLogada();
+  if (!s) return { ok: false };
+  const { error } = await supabaseAdmin().from("mentorados").update({ app_instalado_em: new Date().toISOString() }).eq("email", s.email).is("app_instalado_em", null);
+  // sem a etapa 9 no banco, ignora em silêncio (tenta de novo no próximo acesso)
+  return { ok: !error };
+}
